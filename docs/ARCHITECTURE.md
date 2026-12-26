@@ -105,7 +105,27 @@ backend/
   apps/appointments/ agendamentos, máquina de estados, histórico, API pública
   apps/finance/      pagamentos, despesas, comissões
   apps/subscriptions apps/notifications apps/reports apps/audit
-  apps/platform/     API do superadmin
+  apps/backoffice/   API do superadmin (/api/v1/platform/)
 frontend/src/app     rotas: /, /entrar, /criar-conta, /onboarding, /painel/*, /agendar/[slug], /plataforma/*
-infrastructure/      nginx, scripts de entrypoint
+frontend/src/components  ui (shadcn/Base UI), shared, layout, agenda, public, platform
+frontend/e2e         testes Playwright (celular e desktop)
+infrastructure/nginx configuração do proxy de produção
+scripts/             utilitários locais (ex.: local-env.sh)
 ```
+
+## Frontend
+
+- Next.js (App Router) com componentes de cliente e TanStack Query; o Django é a única fonte de verdade.
+- A API é chamada na mesma origem (`/api`): em dev, pelos rewrites do Next; em produção, pelo Nginx. Assim os cookies HttpOnly e o CSRF funcionam sem CORS.
+- Layouts guardam as rotas: `/painel` exige vínculo ativo; `/plataforma` exige `is_platform_admin`. A autorização real é sempre do backend.
+- A página pública `/agendar/[slug]` aplica a cor do estabelecimento aos tokens do tema (`BrandScope`) e não é indexada (`robots: noindex`). Não existe listagem de estabelecimentos.
+- O token de gestão do agendamento fica salvo no aparelho do cliente (localStorage). Links com token usam o fragmento `#t=`, que não vai para logs de servidor. Em outro aparelho, a consulta exige código e celular.
+
+## Produção
+
+`docker-compose.prod.yml`: Nginx (porta pública única) → Next standalone e Gunicorn. Worker e beat do Celery. PostgreSQL e Redis ficam só na rede interna. A cada início, o backend roda `migrate` e `collectstatic`. O Nginx serve `/static` e `/media` (somente imagens, com CSP restritiva), aplica rate limit por rota e registra logs sem query string. `TRUSTED_PROXY_COUNT` define quantos proxies são confiáveis para obter o IP real (throttling e auditoria).
+
+## Testes
+
+- Backend: Pytest (`backend/tests`), incluindo isolamento entre empresas, concorrência e uploads.
+- E2E: Playwright (`frontend/e2e`) contra a stack Docker. Projeto `mobile` (Pixel 7) para todos os fluxos; `desktop` para os principais.
