@@ -168,7 +168,7 @@ export default function ServicesPage() {
           {groups.map(([cat, items]) => (
             <section key={cat}>
               <h2 className="mb-1.5 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">{cat}</h2>
-              <ul className="divide-y rounded-xl border bg-card">
+              <ul className="divide-y overflow-hidden surface">
                 {items.map((s) => (
                   <li key={s.id} className={cn("flex items-center gap-3 px-3 py-2.5", !s.is_active && "opacity-60")}>
                     {s.image ? <img src={s.image} alt="" className="size-10 rounded-lg object-cover" /> : null}

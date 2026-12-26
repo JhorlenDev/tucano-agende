@@ -13,7 +13,7 @@ export default function MorePage() {
   return (
     <div className="grid gap-4">
       <h1 className="text-lg font-semibold">Mais</h1>
-      <ul className="divide-y rounded-xl border bg-card">
+      <ul className="divide-y overflow-hidden surface">
         {items.map((i) => (
           <li key={i.href}>
             <Link href={i.href} className="flex items-center gap-3 px-3 py-3 text-[14px] hover:bg-muted/50">

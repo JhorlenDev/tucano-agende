@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 /** Bloco de indicadores com divisórias finas (use <Stat> dentro). */
 export function StatGrid({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4", className)}>
+    <div className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border shadow-[0_1px_2px_oklch(0.2_0.02_165/0.05)] ring-1 ring-foreground/[0.035] sm:grid-cols-4", className)}>
       {children}
     </div>
   );

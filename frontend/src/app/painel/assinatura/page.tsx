@@ -52,7 +52,7 @@ export default function SubscriptionPage() {
         {plans.map((p) => {
           const current = sub?.plan.id === p.id;
           return (
-            <div key={p.id} className={cn("flex flex-col rounded-xl border bg-card p-4", current && "border-primary ring-1 ring-primary/30")}>
+            <div key={p.id} className={cn("flex flex-col surface p-4", current && "outline-2 outline-primary")}>
               <p className="text-sm font-semibold">{p.name}</p>
               <p className="mt-1 text-xl font-semibold tabular">{money(p.price_monthly)}<span className="text-xs font-normal text-muted-foreground">/mês</span></p>
               <p className="mt-1 text-[12px] text-muted-foreground">{p.description}</p>

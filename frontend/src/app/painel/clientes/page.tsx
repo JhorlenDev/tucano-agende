@@ -34,7 +34,7 @@ export default function CustomersPage() {
         <EmptyState icon={Users} title={q ? "Nenhum cliente encontrado" : "Nenhum cliente ainda"} description={q ? "Tente outro nome ou telefone." : "Os clientes aparecem aqui ao agendar pela sua página ou pelo painel."} />
       ) : (
         <>
-          <ul className={`divide-y rounded-xl border bg-card ${isFetching ? "opacity-70" : ""}`}>
+          <ul className={`divide-y overflow-hidden surface ${isFetching ? "opacity-70" : ""}`}>
             {data.results.map((c) => (
               <li key={c.id}>
                 <Link href={`/painel/clientes/${c.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">

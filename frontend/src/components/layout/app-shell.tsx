@@ -49,14 +49,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Sidebar desktop */}
       <aside
         className={cn(
-          "sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-sidebar transition-[width] duration-200 md:flex",
+          "sticky top-0 hidden h-dvh shrink-0 flex-col bg-sidebar transition-[width] duration-200 md:flex",
           collapsed ? "w-[60px]" : "w-60",
         )}
       >
-        <div className={cn("flex h-14 items-center border-b px-3", collapsed && "justify-center px-0")}>
+        <div className={cn("flex h-16 items-center px-4", collapsed && "justify-center px-0")}>
           <Link href="/painel" aria-label="Início">{collapsed ? <LogoMark /> : <Logo />}</Link>
         </div>
-        <nav aria-label="Menu principal" className="flex-1 space-y-0.5 overflow-y-auto p-2">
+        <nav aria-label="Menu principal" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-1">
           {items.map((item) => {
             const activeItem = isActive(pathname, item.href);
             const link = (
@@ -65,12 +65,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 aria-current={activeItem ? "page" : undefined}
                 className={cn(
-                  "flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-[13px] font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground",
-                  activeItem && "bg-primary-soft text-primary-soft-foreground hover:bg-primary-soft",
+                  "flex h-9 items-center gap-2.5 rounded-xl px-3 text-[13.5px] font-medium text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+                  activeItem && "bg-card text-primary shadow-[0_1px_3px_oklch(0.2_0.02_165/0.1)] hover:bg-card",
                   collapsed && "justify-center px-0",
                 )}
               >
-                <item.icon className="size-4 shrink-0" />
+                <item.icon className="size-[18px] shrink-0" />
                 {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
@@ -82,7 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : link;
           })}
         </nav>
-        <div className="border-t p-2">
+        <div className="p-3">
           <Button variant="ghost" size="sm" className={cn("w-full justify-start text-muted-foreground", collapsed && "justify-center")} onClick={toggle}
             aria-label={collapsed ? "Expandir menu" : "Recolher menu"}>
             {collapsed ? <ChevronsRight /> : <><ChevronsLeft /> Recolher</>}
@@ -91,10 +91,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/90 px-3 backdrop-blur md:px-5">
-          <Link href="/painel" className="md:hidden" aria-label="Início"><LogoMark /></Link>
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2.5 border-b border-foreground/[0.05] bg-background/75 px-4 backdrop-blur-xl backdrop-saturate-150 md:h-16 md:border-transparent md:bg-background/80 md:px-6">
+          <Link href="/painel" className="md:hidden" aria-label="Início"><LogoMark className="size-8" /></Link>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold leading-tight">{tenant.name}</p>
+            <p className="truncate font-heading text-[14px] font-bold leading-tight tracking-[-0.01em]">{tenant.name}</p>
             <p className="truncate text-[11px] text-muted-foreground">{active.role === "owner" ? "Proprietário" : active.role === "professional" ? "Profissional" : "Recepção"}</p>
           </div>
           <Button variant="outline" size="sm" onClick={copyLink} className="hidden sm:inline-flex">
@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Menu do usuário" />}>
-              <Avatar className="size-7"><AvatarFallback className="bg-primary-soft text-[11px] text-primary-soft-foreground">{initials(session.user.full_name)}</AvatarFallback></Avatar>
+              <Avatar className="size-8"><AvatarFallback className="bg-beak/25 text-[11px] font-semibold text-beak-foreground">{initials(session.user.full_name)}</AvatarFallback></Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuGroup>
@@ -128,12 +128,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <SubscriptionBanner />
 
-        <main id="conteudo" className="mx-auto w-full max-w-6xl flex-1 px-3 pt-4 pb-24 md:px-6 md:pb-10">{children}</main>
+        <main id="conteudo" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-32 md:px-6 md:pt-2 md:pb-10">{children}</main>
       </div>
 
       {/* Navegação inferior mobile */}
-      <nav aria-label="Navegação" className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur pb-safe md:hidden">
-        <ul className="grid grid-cols-5">
+      <nav aria-label="Navegação" className="glass fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-40 rounded-[26px] p-1.5 md:hidden">
+        <ul className="grid grid-cols-5 gap-1">
           {[...primary, MORE_ITEM].slice(0, 5).map((item) => {
             const activeItem = item === MORE_ITEM
               ? pathname.startsWith("/painel/mais") || items.some((i) => i.mobile === "more" && isActive(pathname, i.href))
@@ -143,9 +143,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   href={item.href}
                   aria-current={activeItem ? "page" : undefined}
-                  className={cn("flex flex-col items-center gap-0.5 py-2 text-[10.5px] font-medium text-muted-foreground", activeItem && "text-primary")}
+                  className={cn("flex flex-col items-center gap-0.5 rounded-[20px] py-1.5 text-[10.5px] font-medium text-muted-foreground transition-colors", activeItem && "bg-primary-soft text-primary-soft-foreground")}
                 >
-                  <item.icon className="size-5" />
+                  <item.icon className="size-[22px]" strokeWidth={activeItem ? 2.2 : 1.9} />
                   {item.label}
                 </Link>
               </li>

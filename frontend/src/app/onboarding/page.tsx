@@ -263,7 +263,7 @@ export default function OnboardingPage() {
                 <h1 className="text-lg font-semibold">Horário de funcionamento</h1>
                 <p className="text-[13px] text-muted-foreground">Os clientes só verão horários dentro destes períodos.</p>
               </div>
-              <div className="divide-y rounded-xl border">
+              <div className="divide-y overflow-hidden surface">
                 {days.map((d, i) => (
                   <div key={i} className="px-3 py-2">
                     <div className="flex items-center gap-2">

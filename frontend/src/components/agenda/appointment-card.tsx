@@ -31,7 +31,7 @@ const QUICK: Record<QuickAction, { label: string; icon: typeof Play }> = {
 
 /** Lista compacta: linhas separadas por divisórias num único bloco. */
 export function AppointmentList({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("divide-y overflow-hidden rounded-xl border bg-card", className)}>{children}</div>;
+  return <div className={cn("divide-y overflow-hidden surface", className)}>{children}</div>;
 }
 
 export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = true, canOperate = true, canPay = true, showMoney = true }: {

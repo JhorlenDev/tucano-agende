@@ -96,7 +96,7 @@ export default function AvailabilityPage() {
 
       <Section title="Folgas, férias e bloqueios" description="Próximos bloqueios de agenda.">
         {offs.isLoading ? <ListSkeleton rows={2} /> : !offs.data?.results.length ? <EmptyState icon={CalendarOff} title="Nenhum bloqueio programado" /> : (
-          <ul className="divide-y rounded-xl border">
+          <ul className="divide-y overflow-hidden surface">
             {offs.data.results.map((o) => (
               <li key={o.id} className="flex items-center gap-2 px-3 py-2 text-[13px]">
                 <span className="flex-1">
@@ -127,7 +127,7 @@ export default function AvailabilityPage() {
             </div>
           )}
           {!holidays.data?.length ? <p className="text-[13px] text-muted-foreground">Nenhum feriado cadastrado.</p> : (
-            <ul className="divide-y rounded-xl border">
+            <ul className="divide-y overflow-hidden surface">
               {holidays.data.map((h) => (
                 <li key={h.id} className="flex items-center justify-between px-3 py-2 text-[13px]">
                   <span><span className="font-medium tabular">{dateOf(`${h.date}T12:00:00`)}</span> · {h.name}</span>

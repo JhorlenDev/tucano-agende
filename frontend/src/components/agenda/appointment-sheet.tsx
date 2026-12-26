@@ -187,7 +187,7 @@ export function AppointmentSheet({ id, onClose, handlers }: { id: string | null;
               {appt.payments.length > 0 && (
                 <div>
                   <p className="mb-1.5 text-[12px] font-medium text-muted-foreground">Pagamentos</p>
-                  <ul className="divide-y rounded-xl border text-[13px]">
+                  <ul className="divide-y overflow-hidden surface text-[13px]">
                     {appt.payments.map((p) => (
                       <li key={p.id} className="flex items-center justify-between px-3 py-2">
                         <span>{p.method_label} <span className="text-[11px] text-muted-foreground">· {fmt(p.paid_at, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }, tz)}</span></span>

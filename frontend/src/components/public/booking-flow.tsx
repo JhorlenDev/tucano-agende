@@ -207,7 +207,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
           <p className="mb-4 rounded-xl bg-primary-soft px-3 py-2 text-[13px] text-primary-soft-foreground">{tenant.booking.notice}</p>
         )}
         {step === "services" && recent.length > 0 && (
-          <div className="mb-4 rounded-xl border bg-card p-3">
+          <div className="mb-4 surface p-3">
             <p className="text-[12px] font-medium text-muted-foreground">Seus agendamentos neste aparelho</p>
             {recent.slice(0, 3).map((b) => (
               <Link key={b.code} href={`/agendar/${slug}/agendamento/${b.code}`} className="mt-1.5 flex items-center justify-between text-[13px] hover:text-primary">
@@ -235,13 +235,13 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
               </button>
             </div>
             {servicesQ.isLoading ? <ListSkeleton rows={4} /> : servicesQ.error ? <ErrorState error={servicesQ.error} onRetry={() => servicesQ.refetch()} /> : !services.length ? (
-              <p className="rounded-xl border bg-card p-4 text-center text-[13px] text-muted-foreground">Nenhum serviço disponível para agendamento online.</p>
+              <p className="surface p-4 text-center text-[13px] text-muted-foreground">Nenhum serviço disponível para agendamento online.</p>
             ) : (
               <div className="space-y-4">
                 {grouped.map(([cat, items]) => (
                   <div key={cat}>
                     {grouped.length > 1 && <h3 className="mb-1.5 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">{cat}</h3>}
-                    <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+                    <ul className="divide-y overflow-hidden surface">
                       {items.map((s) => {
                         const on = serviceIds.includes(s.id);
                         return (
@@ -277,7 +277,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
           <section aria-labelledby="h-prof">
             <h2 id="h-prof" className="mb-2 text-[15px] font-semibold">Com quem?</h2>
             {profsQ.isLoading ? <ListSkeleton rows={3} /> : (
-              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+              <ul className="divide-y overflow-hidden surface">
                 {tenant.booking.allow_any_professional && (
                   <li>
                     <ChoiceRow onClick={() => { setProfessional(ANY); goTime(); }} active={professional === ANY}
@@ -318,7 +318,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
 
         {step === "details" && slot && (
           <section aria-labelledby="h-details" className="space-y-4">
-            <div className="rounded-xl border bg-card p-3 text-[13px]">
+            <div className="surface p-3 text-[13px]">
               <p className="font-semibold">{selected.map((s) => s.name).join(" + ")}</p>
               <p className="mt-1 text-muted-foreground first-letter:uppercase">{longDay(slot, tenant.timezone)} · {timeOf(slot, tenant.timezone)}</p>
               <p className="text-muted-foreground">{profName ? `com ${profName}` : "Profissional definido automaticamente"} · {minutes(totalMin)}</p>

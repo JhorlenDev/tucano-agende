@@ -30,7 +30,7 @@ export default function AuditPage() {
       </div>
       {q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data ? <ListSkeleton rows={6} /> : !q.data.results.length ? <EmptyState title="Nenhum registro" /> : (
         <>
-          <ul className="divide-y rounded-xl border bg-card text-[12.5px]">
+          <ul className="divide-y overflow-hidden surface text-[12.5px]">
             {q.data.results.map((a) => (
               <li key={a.id}>
                 <button type="button" className="flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-muted/50" onClick={() => setOpen(open === a.id ? null : a.id)} aria-expanded={open === a.id}>

@@ -124,7 +124,7 @@ export default function FinancePage() {
           </TabsList>
           <TabsContent value="payments">
             {payments.isLoading ? <ListSkeleton /> : !payments.data?.results.length ? <EmptyState icon={Receipt} title="Nenhum recebimento no período" /> : (
-              <ul className="divide-y rounded-xl border bg-card">
+              <ul className="divide-y overflow-hidden surface">
                 {payments.data.results.map((p) => (
                   <li key={p.id} className="flex items-center gap-3 px-3 py-2 text-[13px]">
                     <div className="min-w-0 flex-1">
@@ -146,7 +146,7 @@ export default function FinancePage() {
           <TabsContent value="expenses">
             {can("finance.manage") && !readOnly && <Button size="sm" className="mb-2" onClick={() => setExpenseOpen(true)}><Plus /> Nova despesa</Button>}
             {expenses.isLoading ? <ListSkeleton /> : !expenses.data?.results.length ? <EmptyState title="Nenhuma despesa no período" /> : (
-              <ul className="divide-y rounded-xl border bg-card">
+              <ul className="divide-y overflow-hidden surface">
                 {expenses.data.results.map((e) => (
                   <li key={e.id} className="flex items-center gap-3 px-3 py-2 text-[13px]">
                     <div className="min-w-0 flex-1">

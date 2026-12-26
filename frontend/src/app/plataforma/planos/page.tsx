@@ -53,7 +53,7 @@ export default function PlansPage() {
       {q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : !q.data ? <ListSkeleton rows={3} /> : (
         <div className="grid gap-3 md:grid-cols-3">
           {q.data.map((p) => (
-            <div key={p.id} className="rounded-xl border bg-card p-4">
+            <div key={p.id} className="surface p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold">{p.name} {p.is_default && <span className="rounded bg-primary-soft px-1 text-[10.5px] text-primary-soft-foreground">padrão</span>} {!p.is_active && <span className="rounded bg-muted px-1 text-[10.5px]">inativo</span>}</p>

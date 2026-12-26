@@ -86,7 +86,7 @@ export default function ReportsPage() {
             )}
           </div>
           {data.error ? <ErrorState error={data.error} onRetry={() => data.refetch()} /> : !data.data ? <ListSkeleton /> : (
-            <div className="overflow-hidden rounded-xl border bg-card">
+            <div className="overflow-hidden surface">
               <div className="border-b px-3 py-2">
                 <p className="text-sm font-semibold">{data.data.title}</p>
                 <p className="text-[11.5px] text-muted-foreground">{data.data.period} · {data.data.rows.length} linha(s)</p>

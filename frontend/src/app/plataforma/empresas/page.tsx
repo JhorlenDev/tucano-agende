@@ -54,7 +54,7 @@ export default function TenantsPage() {
         <EmptyState title="Nenhuma empresa encontrada" />
       ) : (
         <>
-          <ul className="divide-y rounded-xl border bg-card">
+          <ul className="divide-y overflow-hidden surface">
             {q.data.results.map((t) => (
               <li key={t.id}>
                 <button type="button" onClick={() => setSelected(t.id)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50">

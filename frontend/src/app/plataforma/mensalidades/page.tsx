@@ -40,7 +40,7 @@ export default function InvoicesPage() {
         <EmptyState title="Nenhuma mensalidade" description="Lance mensalidades pela ficha da empresa." />
       ) : (
         <>
-          <ul className="divide-y rounded-xl border bg-card px-3 text-[12.5px]">
+          <ul className="divide-y overflow-hidden surface px-3 text-[12.5px]">
             {q.data.results.map((i) => <InvoiceRow key={i.id} invoice={i} showTenant onChange={() => qc.invalidateQueries({ queryKey: ["platform"] })} />)}
           </ul>
           {(q.data.next || q.data.previous) && (

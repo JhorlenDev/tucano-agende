@@ -32,5 +32,6 @@ export function allowed(item: NavItem, perms: string[]) {
 }
 
 export function isActive(pathname: string, href: string) {
-  return href === "/painel" ? pathname === "/painel" : pathname === href || pathname.startsWith(`${href}/`);
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname; // "/painel/" também conta
+  return href === "/painel" ? path === "/painel" : path === href || path.startsWith(`${href}/`);
 }

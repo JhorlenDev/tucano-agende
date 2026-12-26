@@ -237,7 +237,7 @@ function TeamTab() {
   return (
     <Section title="Equipe e acessos" actions={<Button size="sm" onClick={() => { setInvite(true); setTempPassword(null); }}><Plus /> Adicionar</Button>}>
       {team.isLoading ? <ListSkeleton rows={2} /> : (
-        <ul className="divide-y rounded-xl border">
+        <ul className="divide-y overflow-hidden surface">
           {team.data?.results.map((m) => (
             <li key={m.id} className="flex items-center gap-3 px-3 py-2 text-[13px]">
               <div className="min-w-0 flex-1">
