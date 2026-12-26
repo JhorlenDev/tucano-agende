@@ -147,16 +147,23 @@ export function TenantHeader({ tenant, compact, onRatingClick }: { tenant: Publi
   );
 }
 
+/** Rodapé fixo no pé da tela; o espaçador evita que ele cubra o fim do conteúdo. */
 export function PublicFooter() {
   return (
-    <footer className="mx-auto max-w-2xl px-4 py-8 text-center text-[11px] text-muted-foreground">
-      Agendamento online por{" "}
-      <Link href="/" className="inline-flex items-center gap-1 align-middle font-medium hover:text-foreground">
-        {/* A marca mantém o verde do Tucano, mesmo dentro da cor do estabelecimento. */}
-        <span style={{ "--primary": "oklch(0.5 0.11 164)" } as React.CSSProperties} className="inline-flex"><LogoMark className="size-4" /></span>
-        Tucano Agende
-      </Link>{" "}·{" "}
-      <Link href="/privacidade" className="hover:text-foreground">Privacidade</Link>
-    </footer>
+    <>
+      <div aria-hidden className="h-14" />
+      <footer className="fixed inset-x-0 bottom-0 z-10 border-t border-foreground/5 bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
+        <div className="mx-auto flex h-9 max-w-2xl items-center justify-center gap-1 px-4 text-[11px] text-muted-foreground">
+          Agendamento online por
+          <Link href="/" className="inline-flex items-center gap-1 font-medium hover:text-foreground">
+            {/* A marca mantém o verde do Tucano, mesmo dentro da cor do estabelecimento. */}
+            <span style={{ "--primary": "oklch(0.5 0.11 164)" } as React.CSSProperties} className="inline-flex"><LogoMark className="size-4" /></span>
+            Tucano Agende
+          </Link>
+          <span aria-hidden>·</span>
+          <Link href="/privacidade" className="hover:text-foreground">Privacidade</Link>
+        </div>
+      </footer>
+    </>
   );
 }

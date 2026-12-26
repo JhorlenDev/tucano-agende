@@ -226,7 +226,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
   }} />;
 
   return (
-    <div className="pb-32">
+    <div className="pb-20">
       <TenantHeader tenant={tenant} compact={step !== "services"} onRatingClick={() => setTab("reviews")} />
       {step === "services" && <div ref={sentinel} aria-hidden />}
 
@@ -438,7 +438,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
 
       {/* Barra inferior fixa (polegar) */}
       {(step === "services" && tab === "services" && serviceIds.length > 0) || (step === "time" && slot) || step === "details" ? (
-        <div className="fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-20">
+        <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+2.75rem)] z-20">
           <div className="glass mx-auto flex max-w-2xl items-center gap-3 rounded-[26px] py-2.5 pr-2.5 pl-5">
             <div className="min-w-0 flex-1 text-[12.5px]">
               <p className="text-[14px] font-bold tabular">{money(totalPrice)} <span className="font-normal text-muted-foreground">· {minutes(totalMin)}</span></p>
