@@ -357,11 +357,11 @@ export default function SettingsPage() {
     <div>
       <PageHeader title="Configurações" />
       <Tabs defaultValue={settings ? "business" : "team"}>
-        <TabsList className="mb-3 h-8 max-w-full justify-start overflow-x-auto scrollbar-none">
+        <TabsList className="mb-3 h-8 max-w-full justify-start overflow-x-auto scrollbar-none [&>*]:flex-none">
           {settings && <TabsTrigger value="business">Negócio</TabsTrigger>}
           {settings && <TabsTrigger value="page">Página</TabsTrigger>}
-          {settings && <TabsTrigger value="booking">Agendamento</TabsTrigger>}
-          {settings && <TabsTrigger value="notifications">Notificações</TabsTrigger>}
+          {settings && <TabsTrigger value="booking">Agenda</TabsTrigger>}
+          {settings && <TabsTrigger value="notifications">Avisos</TabsTrigger>}
           {team && <TabsTrigger value="team">Equipe</TabsTrigger>}
           {team && <TabsTrigger value="data">Dados</TabsTrigger>}
         </TabsList>

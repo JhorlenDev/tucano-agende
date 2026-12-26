@@ -2,9 +2,18 @@ import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+/** Bloco de indicadores com divisórias finas (use <Stat> dentro). */
+export function StatGrid({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4", className)}>
+      {children}
+    </div>
+  );
+}
+
 export function Stat({ label, value, icon: Icon, tone = "default", hint, className }: {
   label: string; value: React.ReactNode; icon?: LucideIcon; tone?: "default" | "primary" | "warning" | "danger" | "muted";
-  hint?: string; className?: string;
+  hint?: React.ReactNode; className?: string;
 }) {
   const toneCls = {
     default: "text-foreground",
@@ -14,13 +23,13 @@ export function Stat({ label, value, icon: Icon, tone = "default", hint, classNa
     muted: "text-muted-foreground",
   }[tone];
   return (
-    <div className={cn("rounded-xl border bg-card px-3 py-2.5", className)}>
-      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-        {Icon && <Icon className="size-3.5" />}
+    <div className={cn("min-w-0 bg-card px-3.5 py-3", className)}>
+      <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+        {Icon && <Icon className="size-3.5 shrink-0" />}
         <span className="truncate">{label}</span>
       </div>
-      <div className={cn("mt-0.5 text-lg font-semibold tabular", toneCls)}>{value}</div>
-      {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+      <div className={cn("mt-1 truncate text-[17px] font-semibold leading-tight tabular", toneCls)}>{value}</div>
+      {hint && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{hint}</div>}
     </div>
   );
 }

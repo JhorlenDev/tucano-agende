@@ -11,7 +11,7 @@ import { PageHeader, Section } from "@/components/shared/page-header";
 import { PeriodPicker, usePeriod } from "@/components/shared/period";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
 import { EmptyState, ErrorState, ListSkeleton, Spinner } from "@/components/shared/states";
-import { Stat } from "@/components/shared/stat";
+import { Stat, StatGrid } from "@/components/shared/stat";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -40,16 +40,16 @@ const CATEGORIES = [
 
 function SummaryStats({ s, full }: { s: Summary; full: boolean }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <StatGrid>
       <Stat label="Receita prevista" value={money(s.expected_revenue)} icon={Wallet} />
       <Stat label="Receita recebida" value={money(s.received_revenue)} icon={ArrowDownCircle} tone="primary" />
       <Stat label="A receber" value={money(s.pending_payments)} icon={Clock} tone={Number(s.pending_payments) > 0 ? "warning" : "muted"} />
       <Stat label={full ? "Comissões" : "Minha comissão"} value={money(s.commissions)} icon={Percent} />
       {full && <Stat label="Despesas" value={money(s.expenses)} icon={ArrowUpCircle} tone="danger" />}
-      {full && <Stat label="Resultado" value={money(s.net)} icon={Receipt} tone={Number(s.net) >= 0 ? "primary" : "danger"} hint="recebido − despesas − comissões" />}
+      {full && <Stat label="Resultado" value={money(s.net)} icon={Receipt} tone={Number(s.net) >= 0 ? "primary" : "danger"} hint="após despesas e comissões" />}
       <Stat label="Descontos" value={money(s.discounts)} icon={Tag} tone="muted" />
       <Stat label="Finalizados" value={s.completed_appointments} />
-    </div>
+    </StatGrid>
   );
 }
 

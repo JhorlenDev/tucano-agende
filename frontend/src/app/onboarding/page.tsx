@@ -271,10 +271,10 @@ export default function OnboardingPage() {
                       <span className="w-16 text-[13px] font-medium">{WEEKDAYS[i].slice(0, 3)}</span>
                       {d.enabled ? (
                         <div className="flex flex-1 items-center gap-1.5">
-                          <Input type="time" className="h-7 w-[92px]" value={d.start} aria-label="Abre"
+                          <Input type="time" className="h-7 w-[6.75rem]" value={d.start} aria-label="Abre"
                             onChange={(e) => setDays((rows) => rows.map((r, j) => (j === i ? { ...r, start: e.target.value } : r)))} />
                           <span className="text-muted-foreground">–</span>
-                          <Input type="time" className="h-7 w-[92px]" value={d.end} aria-label="Fecha"
+                          <Input type="time" className="h-7 w-[6.75rem]" value={d.end} aria-label="Fecha"
                             onChange={(e) => setDays((rows) => rows.map((r, j) => (j === i ? { ...r, end: e.target.value } : r)))} />
                           <button type="button" className={cn("ml-auto text-[11px] text-muted-foreground hover:text-foreground", d.lunch && "text-primary")}
                             onClick={() => setDays((rows) => rows.map((r, j) => (j === i ? { ...r, lunch: !r.lunch } : r)))}>
@@ -286,10 +286,10 @@ export default function OnboardingPage() {
                     {d.enabled && d.lunch && (
                       <div className="mt-1.5 flex items-center gap-1.5 pl-[90px] text-[12px] text-muted-foreground">
                         Pausa
-                        <Input type="time" className="h-7 w-[92px]" value={d.lunchStart} aria-label="Início do almoço"
+                        <Input type="time" className="h-7 w-[6.75rem]" value={d.lunchStart} aria-label="Início do almoço"
                           onChange={(e) => setDays((rows) => rows.map((r, j) => (j === i ? { ...r, lunchStart: e.target.value } : r)))} />
                         –
-                        <Input type="time" className="h-7 w-[92px]" value={d.lunchEnd} aria-label="Fim do almoço"
+                        <Input type="time" className="h-7 w-[6.75rem]" value={d.lunchEnd} aria-label="Fim do almoço"
                           onChange={(e) => setDays((rows) => rows.map((r, j) => (j === i ? { ...r, lunchEnd: e.target.value } : r)))} />
                       </div>
                     )}

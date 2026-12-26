@@ -97,7 +97,7 @@ export function AppointmentSheet({ id, onClose, handlers }: { id: string | null;
                 <StatusBadge status={appt.status} />
               </div>
 
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border p-3 text-[13px]">
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-xl bg-muted/50 p-3 text-[13px]">
                 <div><dt className="text-[11px] text-muted-foreground">Data</dt><dd className="font-medium">{fmt(appt.start_at, { weekday: "short", day: "2-digit", month: "short" }, tz)}</dd></div>
                 <div><dt className="text-[11px] text-muted-foreground">Horário</dt><dd className="font-medium tabular">{timeOf(appt.start_at, tz)}–{timeOf(appt.end_at, tz)}</dd></div>
                 <div><dt className="text-[11px] text-muted-foreground">Profissional</dt><dd className="font-medium">{appt.professional.name}</dd></div>
@@ -126,33 +126,49 @@ export function AppointmentSheet({ id, onClose, handlers }: { id: string | null;
               )}
               {appt.customer_notes && <p className="rounded-lg bg-muted px-3 py-2 text-[13px]"><span className="text-muted-foreground">Cliente: </span>{appt.customer_notes}</p>}
 
-              {/* Ações */}
-              <div className="grid grid-cols-2 gap-2">
-                {manage && allowed.includes("confirm") && (
-                  <Button variant="outline" disabled={action.isPending} onClick={() => run("confirm", {}, "Confirmado")}><CheckCircle2 /> Confirmar</Button>
-                )}
-                {operate && allowed.includes("check_in") && (
-                  <Button variant="outline" disabled={action.isPending} onClick={() => run("check-in", {}, "Chegada registrada")}><LogIn /> Cliente chegou</Button>
-                )}
-                {operate && allowed.includes("start") && (
-                  <Button disabled={action.isPending} onClick={() => run("start", {}, "Atendimento iniciado")}><Play /> Iniciar atendimento</Button>
-                )}
-                {operate && allowed.includes("finish") && (
-                  <Button onClick={() => handlers.onFinish(appt)}><Square /> Finalizar</Button>
-                )}
-                {pay && appt.status !== "cancelled" && appt.status !== "no_show" && Number(appt.balance_due) > 0 && (
-                  <Button variant={appt.status === "completed" ? "default" : "outline"} onClick={() => handlers.onPay(appt)}><CircleDollarSign /> Registrar pagamento</Button>
-                )}
-                {manage && allowed.includes("reschedule") && (
-                  <Button variant="outline" onClick={() => handlers.onReschedule(appt)}><CalendarClock /> Remarcar</Button>
-                )}
-                {operate && allowed.includes("no_show") && (
-                  <Button variant="outline" onClick={() => setConfirm("no_show")}><UserX /> Ausente</Button>
-                )}
-                {manage && allowed.includes("cancel") && (
-                  <Button variant="destructive" onClick={() => setConfirm("cancel")}><XCircle /> Cancelar</Button>
-                )}
-              </div>
+              {/* Ações: o próximo passo em destaque; as demais discretas */}
+              {(() => {
+                const canPayNow = pay && appt.status !== "cancelled" && appt.status !== "no_show" && Number(appt.balance_due) > 0;
+                const main = operate && allowed.includes("finish") ? (
+                  <Button size="lg" className="w-full" onClick={() => handlers.onFinish(appt)}><Square /> Finalizar</Button>
+                ) : operate && allowed.includes("start") ? (
+                  <Button size="lg" className="w-full" disabled={action.isPending} onClick={() => run("start", {}, "Atendimento iniciado")}><Play /> Iniciar atendimento</Button>
+                ) : appt.status === "completed" && canPayNow ? (
+                  <Button size="lg" className="w-full" onClick={() => handlers.onPay(appt)}><CircleDollarSign /> Registrar pagamento</Button>
+                ) : manage && allowed.includes("confirm") ? (
+                  <Button size="lg" className="w-full" disabled={action.isPending} onClick={() => run("confirm", {}, "Confirmado")}><CheckCircle2 /> Confirmar</Button>
+                ) : null;
+                const secondary = [
+                  operate && allowed.includes("check_in") && (
+                    <Button key="ci" variant="outline" size="sm" disabled={action.isPending} onClick={() => run("check-in", {}, "Chegada registrada")}><LogIn /> Cliente chegou</Button>
+                  ),
+                  manage && allowed.includes("confirm") && !(main && !allowed.includes("start") && !allowed.includes("finish")) && (
+                    <Button key="cf" variant="outline" size="sm" disabled={action.isPending} onClick={() => run("confirm", {}, "Confirmado")}><CheckCircle2 /> Confirmar</Button>
+                  ),
+                  canPayNow && appt.status !== "completed" && (
+                    <Button key="pay" variant="outline" size="sm" onClick={() => handlers.onPay(appt)}><CircleDollarSign /> Registrar pagamento</Button>
+                  ),
+                  manage && allowed.includes("reschedule") && (
+                    <Button key="rs" variant="outline" size="sm" onClick={() => handlers.onReschedule(appt)}><CalendarClock /> Remarcar</Button>
+                  ),
+                ].filter(Boolean);
+                const quiet = [
+                  operate && allowed.includes("no_show") && (
+                    <Button key="ns" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setConfirm("no_show")}><UserX /> Marcar ausência</Button>
+                  ),
+                  manage && allowed.includes("cancel") && (
+                    <Button key="cx" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setConfirm("cancel")}><XCircle /> Cancelar</Button>
+                  ),
+                ].filter(Boolean);
+                if (!main && !secondary.length && !quiet.length) return null;
+                return (
+                  <div className="grid gap-2">
+                    {main}
+                    {secondary.length > 0 && <div className="flex flex-wrap gap-2">{secondary}</div>}
+                    {quiet.length > 0 && <div className="-mx-2 flex flex-wrap">{quiet}</div>}
+                  </div>
+                );
+              })()}
 
               {/* Observações internas */}
               {manage && (

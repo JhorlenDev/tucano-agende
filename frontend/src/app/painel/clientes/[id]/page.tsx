@@ -12,7 +12,7 @@ import { AppointmentCard } from "@/components/agenda/appointment-card";
 import { ConfirmDialog } from "@/components/shared/confirm";
 import { CustomerFormDialog } from "@/components/shared/customer-form";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
-import { Stat } from "@/components/shared/stat";
+import { Stat, StatGrid } from "@/components/shared/stat";
 import { Button } from "@/components/ui/button";
 import { useTenantSession } from "@/hooks/use-session";
 import { api, errorMessage } from "@/lib/api";
@@ -52,13 +52,13 @@ function CustomerDetail() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <StatGrid className="sm:grid-cols-5">
         <Stat label="Atendimentos" value={c.visits ?? 0} />
         {can("finance.view") && <Stat label="Total gasto" value={money(c.total_spent ?? 0)} />}
         <Stat label="Último" value={c.last_visit ? dateOf(c.last_visit, tz) : "—"} />
         <Stat label="Ausências" value={c.no_shows ?? 0} tone={(c.no_shows ?? 0) > 0 ? "warning" : "muted"} />
         <Stat label="Cancelamentos" value={c.cancellations ?? 0} tone="muted" />
-      </div>
+      </StatGrid>
 
       {c.notes && <p className="rounded-xl border bg-amber-50/60 px-3 py-2 text-[13px]"><span className="font-medium">Observações: </span>{c.notes}</p>}
 

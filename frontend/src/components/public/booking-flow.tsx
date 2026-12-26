@@ -57,7 +57,7 @@ export function BookingFlow({ slug }: { slug: string }) {
   if (tenantQ.error) return <div className="p-6"><ErrorState error={tenantQ.error} onRetry={() => tenantQ.refetch()} /></div>;
   if (!tenantQ.data) return <div className="mx-auto max-w-2xl p-4"><ListSkeleton rows={5} /></div>;
   return (
-    <BrandScope color={tenantQ.data.primary_color} className="min-h-dvh bg-muted/30">
+    <BrandScope color={tenantQ.data.primary_color} className="min-h-dvh bg-background">
       <Flow tenant={tenantQ.data} />
     </BrandScope>
   );
@@ -241,15 +241,15 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
                 {grouped.map(([cat, items]) => (
                   <div key={cat}>
                     {grouped.length > 1 && <h3 className="mb-1.5 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">{cat}</h3>}
-                    <ul className="space-y-2">
+                    <ul className="divide-y overflow-hidden rounded-xl border bg-card">
                       {items.map((s) => {
                         const on = serviceIds.includes(s.id);
                         return (
                           <li key={s.id}>
                             <button type="button" aria-pressed={on} disabled={!tenant.accepting_bookings}
                               onClick={() => setServiceIds(on ? serviceIds.filter((x) => x !== s.id) : [...serviceIds, s.id])}
-                              className={cn("flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-primary/60 disabled:opacity-60", on && "border-primary ring-1 ring-primary")}>
-                              {s.image && <img src={s.image} alt="" className="size-14 shrink-0 rounded-lg object-cover" />}
+                              className={cn("flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-muted/40 disabled:opacity-60", on && "bg-primary-soft/60 hover:bg-primary-soft/60")}>
+                              {s.image && <img src={s.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />}
                               <div className="min-w-0 flex-1">
                                 <p className="text-[14px] font-medium">{s.name}</p>
                                 {s.description && <p className="line-clamp-2 text-[12px] text-muted-foreground">{s.description}</p>}
@@ -258,8 +258,8 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
                                   <span className="inline-flex items-center gap-0.5 text-muted-foreground"><Clock className="size-3" />{minutes(s.duration_minutes)}</span>
                                 </p>
                               </div>
-                              <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border", on && "border-primary bg-primary text-primary-foreground")}>
-                                {on && <Check className="size-3.5" />}
+                              <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", on && "border-primary bg-primary text-primary-foreground")}>
+                                {on && <Check className="size-3" />}
                               </span>
                             </button>
                           </li>
@@ -277,19 +277,19 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
           <section aria-labelledby="h-prof">
             <h2 id="h-prof" className="mb-2 text-[15px] font-semibold">Com quem?</h2>
             {profsQ.isLoading ? <ListSkeleton rows={3} /> : (
-              <ul className="space-y-2">
+              <ul className="divide-y overflow-hidden rounded-xl border bg-card">
                 {tenant.booking.allow_any_professional && (
                   <li>
                     <ChoiceRow onClick={() => { setProfessional(ANY); goTime(); }} active={professional === ANY}
-                      icon={<span aria-hidden className="grid size-11 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><Users className="size-5" /></span>}
+                      icon={<span aria-hidden className="grid size-10 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><Users className="size-5" /></span>}
                       title="Qualquer profissional" subtitle="Mostra todos os horários livres" />
                   </li>
                 )}
                 {profsQ.data?.map((p) => (
                   <li key={p.id}>
                     <ChoiceRow onClick={() => { setProfessional(p.id); goTime(); }} active={professional === p.id}
-                      icon={p.photo ? <img src={p.photo} alt="" className="size-11 rounded-full object-cover" /> : (
-                        <span aria-hidden className="grid size-11 place-items-center rounded-full bg-muted text-[13px] font-semibold">{initials(p.name)}</span>
+                      icon={p.photo ? <img src={p.photo} alt="" className="size-10 rounded-full object-cover" /> : (
+                        <span aria-hidden className="grid size-10 place-items-center rounded-full bg-muted text-[13px] font-semibold">{initials(p.name)}</span>
                       )}
                       title={p.name} subtitle={p.specialties} />
                   </li>
@@ -389,7 +389,7 @@ function Stepper({ step }: { step: Step }) {
 
 function ChoiceRow({ icon, title, subtitle, onClick, active }: { icon: React.ReactNode; title: string; subtitle?: string; onClick: () => void; active?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={cn("flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left hover:border-primary/60", active && "border-primary ring-1 ring-primary")}>
+    <button type="button" onClick={onClick} className={cn("flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-muted/40", active && "bg-primary-soft/60")}>
       {icon}
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] font-medium">{title}</span>

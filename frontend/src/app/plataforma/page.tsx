@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Building2, CircleDollarSign, FlaskConical, PauseCircle, TrendingUp, UserMinus, UserPlus } from "lucide-react";
 
 import { PageHeader, Section } from "@/components/shared/page-header";
-import { Stat } from "@/components/shared/stat";
+import { Stat, StatGrid } from "@/components/shared/stat";
 import { ErrorState, ListSkeleton } from "@/components/shared/states";
 import { api } from "@/lib/api";
 import { money } from "@/lib/format";
@@ -23,7 +23,7 @@ export default function PlatformDashboard() {
   return (
     <div className="grid gap-4">
       <PageHeader title="Visão geral" description="Indicadores das empresas assinantes" />
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      <StatGrid>
         <Stat label="Receita recorrente (MRR)" value={money(d.mrr)} icon={CircleDollarSign} tone="primary" hint="Assinaturas ativas e em atraso" />
         <Stat label="Empresas" value={d.tenants_total} icon={Building2} hint={`${d.tenants_active} ativas`} />
         <Stat label="Assinaturas ativas" value={d.active} icon={TrendingUp} tone="primary" />
@@ -32,7 +32,7 @@ export default function PlatformDashboard() {
         <Stat label="Suspensas" value={d.suspended} icon={PauseCircle} tone={d.suspended ? "danger" : "default"} />
         <Stat label="Novas no mês" value={d.new_this_month} icon={UserPlus} />
         <Stat label="Cancelamentos no mês" value={d.cancellations_this_month} icon={UserMinus} hint={`${d.cancelled} canceladas no total`} />
-      </div>
+      </StatGrid>
       {d.pending_invoices > 0 && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
           {d.pending_invoices} mensalidade(s) vencida(s) aguardando pagamento.

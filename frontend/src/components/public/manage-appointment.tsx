@@ -34,7 +34,7 @@ export function ManageAppointment({ slug, code }: { slug: string; code: string }
   if (tenantQ.error) return <div className="p-6"><ErrorState error={tenantQ.error} onRetry={() => tenantQ.refetch()} /></div>;
   if (!tenantQ.data) return <div className="mx-auto max-w-2xl p-4"><ListSkeleton rows={4} /></div>;
   return (
-    <BrandScope color={tenantQ.data.primary_color} className="min-h-dvh bg-muted/30">
+    <BrandScope color={tenantQ.data.primary_color} className="min-h-dvh bg-background">
       <TenantHeader tenant={tenantQ.data} compact />
       <Manage tenant={tenantQ.data} code={code.toUpperCase()} />
       <PublicFooter />

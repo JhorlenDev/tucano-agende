@@ -158,3 +158,19 @@
     display: none;
   }
 }
+
+/* Campos de hora: largura suficiente e ícone discreto (evita "09:0C" cortado). */
+@layer base {
+  input[type="time"] {
+    min-width: 6.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-left: 0.25rem;
+    padding: 0;
+    opacity: 0.45;
+    cursor: pointer;
+  }
+}

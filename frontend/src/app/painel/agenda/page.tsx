@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { AgendaActionsProvider, useAgendaActions } from "@/components/agenda/agenda-actions";
-import { AppointmentCard } from "@/components/agenda/appointment-card";
+import { AppointmentCard, AppointmentList } from "@/components/agenda/appointment-card";
 import { BlockTimeDialog, NewAppointmentDialog } from "@/components/agenda/dialogs";
 import { NativeSelect } from "@/components/shared/field";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
@@ -107,7 +107,11 @@ function AgendaContent() {
     return (
       <div className="grid gap-2">
         {blocks.map((o) => <OffItem key={o.id} o={o} />)}
-        {items.map((a) => <AppointmentCard key={a.id} appt={a} showProfessional={viewAll && !prof} {...cardProps} />)}
+        {items.length > 0 && (
+          <AppointmentList>
+            {items.map((a) => <AppointmentCard key={a.id} appt={a} showProfessional={viewAll && !prof} {...cardProps} />)}
+          </AppointmentList>
+        )}
       </div>
     );
   };
@@ -156,7 +160,7 @@ function AgendaContent() {
         </div>
       </div>
 
-      <p className="text-[13px] font-medium capitalize text-muted-foreground">{title}</p>
+      <p className="text-[13px] font-medium text-muted-foreground first-letter:uppercase">{title}</p>
 
       {appts.error ? <ErrorState error={appts.error} onRetry={() => appts.refetch()} /> : appts.isLoading ? <ListSkeleton rows={5} /> : (
         <>
@@ -175,7 +179,7 @@ function AgendaContent() {
                       </div>
                       <div className="grid gap-2">
                         {dayOffs(date).filter((o) => !o.professional_id || o.professional_id === p.id).map((o) => <OffItem key={o.id} o={o} />)}
-                        {items.length ? items.map((a) => <AppointmentCard key={a.id} appt={a} showProfessional={false} {...cardProps} />)
+                        {items.length ? <AppointmentList>{items.map((a) => <AppointmentCard key={a.id} appt={a} showProfessional={false} {...cardProps} />)}</AppointmentList>
                           : <p className="rounded-lg border border-dashed px-3 py-6 text-center text-[12px] text-muted-foreground">Livre</p>}
                       </div>
                     </div>
@@ -191,7 +195,7 @@ function AgendaContent() {
                 <div key={d} className="min-w-0">
                   <button onClick={() => { setDate(d); setView("day"); }}
                     className={cn("mb-1.5 flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[12.5px] font-medium hover:bg-muted", d === today && "bg-primary-soft text-primary-soft-foreground")}>
-                    <span className="capitalize">{dayLabel(parseIsoDate(d))}</span>
+                    <span className="inline-block first-letter:uppercase">{dayLabel(parseIsoDate(d))}</span>
                     <span className="text-[11px] text-muted-foreground">{byDay[d]?.length ?? 0}</span>
                   </button>
                   <div className="grid gap-1.5">
@@ -239,7 +243,7 @@ function AgendaContent() {
               <div className="grid gap-4">
                 {Object.keys(byDay).sort().map((d) => (
                   <div key={d}>
-                    <p className="mb-1.5 text-[12.5px] font-semibold capitalize">{longDay(parseIsoDate(d))}</p>
+                    <p className="mb-1.5 text-[12.5px] font-semibold first-letter:uppercase">{longDay(parseIsoDate(d))}</p>
                     {dayList(d, false)}
                   </div>
                 ))}

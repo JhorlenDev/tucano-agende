@@ -132,9 +132,9 @@ export default function ProfessionalsPage() {
       {error ? <ErrorState error={error} onRetry={() => refetch()} /> : isLoading ? <ListSkeleton /> : !data?.length ? (
         <EmptyState icon={UserCog} title="Nenhum profissional" description="Cadastre quem atende no seu negócio." />
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {data.map((p) => (
-            <li key={p.id} className={cn("flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5", !p.is_active && "opacity-60")}>
+            <li key={p.id} className={cn("flex items-center gap-3 px-3 py-2.5", !p.is_active && "opacity-60")}>
               <Avatar className="size-10">
                 {p.photo && <AvatarImage src={p.photo} alt="" />}
                 <AvatarFallback className="bg-primary-soft text-[12px] text-primary-soft-foreground">{initials(p.name)}</AvatarFallback>

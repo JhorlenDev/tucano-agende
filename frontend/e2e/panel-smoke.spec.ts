@@ -19,7 +19,7 @@ test("todas as páginas do painel carregam sem erros (proprietário, plano Empre
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.getByText("Algo deu errado").or(page.getByText("Não foi possível carregar"))).toHaveCount(0);
   }
-  for (const tab of ["Página", "Agendamento", "Notificações", "Equipe", "Dados"]) {
+  for (const tab of ["Página", "Agenda", "Avisos", "Equipe", "Dados"]) {
     await page.goto("/painel/configuracoes");
     await page.getByRole("tab", { name: tab }).click();
     await page.waitForLoadState("networkidle");

@@ -35,14 +35,14 @@ export function BrandScope({ color, children, className }: { color?: string; chi
 export function TenantHeader({ tenant, compact }: { tenant: PublicTenant; compact?: boolean }) {
   return (
     <header className="relative">
-      {!compact && (
-        <div className="h-28 w-full overflow-hidden bg-primary-soft sm:h-40">
-          {tenant.cover && <img src={tenant.cover} alt="" className="size-full object-cover" />}
+      {!compact && tenant.cover && (
+        <div className="h-32 w-full overflow-hidden sm:h-44">
+          <img src={tenant.cover} alt="" className="size-full object-cover" />
         </div>
       )}
-      <div className={cn("mx-auto flex max-w-2xl items-end gap-3 px-4", compact ? "py-3" : "-mt-8")}>
-        <div className={cn("grid shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-background bg-primary text-primary-foreground shadow-sm", compact ? "size-11" : "size-16")}>
-          {tenant.logo ? <img src={tenant.logo} alt={`Logo ${tenant.name}`} className="size-full object-cover" /> : <span aria-hidden className="text-lg font-semibold">{initials(tenant.name)}</span>}
+      <div className={cn("mx-auto flex max-w-2xl items-center gap-3 px-4", compact ? "py-3" : tenant.cover ? "-mt-7 items-end" : "pt-6")}>
+        <div className={cn("grid shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-primary-foreground", compact ? "size-10" : "size-14", tenant.cover && !compact && "ring-4 ring-background")}>
+          {tenant.logo ? <img src={tenant.logo} alt={`Logo ${tenant.name}`} className="size-full object-cover" /> : <span aria-hidden className={cn("font-semibold", compact ? "text-sm" : "text-base")}>{initials(tenant.name)}</span>}
         </div>
         <div className="min-w-0 pb-0.5">
           <h1 className="truncate text-[17px] font-semibold leading-tight">
@@ -52,7 +52,7 @@ export function TenantHeader({ tenant, compact }: { tenant: PublicTenant; compac
         </div>
       </div>
       {!compact && (
-        <div className="mx-auto mt-2 max-w-2xl space-y-1 px-4 text-[12.5px] text-muted-foreground">
+        <div className="mx-auto mt-3 max-w-2xl space-y-1.5 px-4 text-[13px] text-muted-foreground">
           {tenant.description && <p className="text-foreground/80">{tenant.description}</p>}
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {tenant.address && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{tenant.address}</span>}

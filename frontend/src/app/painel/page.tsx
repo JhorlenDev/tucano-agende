@@ -2,18 +2,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
-  Ban, CalendarCheck2, CalendarPlus, CheckCheck, CircleDollarSign, Clock, Copy, Hourglass, Lock, PlayCircle, UserX, Wallet,
+  CalendarCheck2, CalendarPlus, CheckCheck, CircleDollarSign, Clock, Copy, Hourglass, Lock, PlayCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { AgendaActionsProvider, useAgendaActions } from "@/components/agenda/agenda-actions";
-import { AppointmentCard } from "@/components/agenda/appointment-card";
+import { AppointmentCard, AppointmentList } from "@/components/agenda/appointment-card";
 import { BlockTimeDialog, NewAppointmentDialog } from "@/components/agenda/dialogs";
 import { Elapsed } from "@/components/agenda/elapsed";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
-import { Stat } from "@/components/shared/stat";
+import { Stat, StatGrid } from "@/components/shared/stat";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTenantSession } from "@/hooks/use-session";
@@ -21,6 +21,7 @@ import { api } from "@/lib/api";
 import { isoDate, longDay, money, timeOf } from "@/lib/format";
 import { qk, useAppointments } from "@/lib/queries";
 import type { Appointment } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type Dashboard = {
   date: string;
@@ -45,11 +46,11 @@ function DashboardContent() {
   const next = dash.data?.next_appointment;
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">{greeting}, {session.user.full_name.split(" ")[0]}</h1>
-          <p className="text-[13px] capitalize text-muted-foreground">{longDay(new Date(), tz)}</p>
+          <p className="text-[13px] text-muted-foreground first-letter:uppercase">{longDay(new Date(), tz)}</p>
         </div>
         <div className="flex gap-2">
           {can("agenda.manage") && !readOnly && <Button onClick={() => setNewOpen(true)}><CalendarPlus /> Agendar</Button>}
@@ -61,25 +62,21 @@ function DashboardContent() {
         </div>
       </div>
 
-      {dash.error ? <ErrorState error={dash.error} onRetry={() => dash.refetch()} /> : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-          {!c ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-[62px] rounded-xl" />) : (
-            <>
-              <Stat label="Hoje" value={c.total} icon={CalendarCheck2} />
-              <Stat label="Aguardando" value={c.waiting + c.confirmed + c.pending} icon={Hourglass} hint={c.waiting ? `${c.waiting} na recepção` : undefined} />
-              <Stat label="Em atendimento" value={c.in_progress} icon={PlayCircle} tone={c.in_progress ? "primary" : "default"} />
-              <Stat label="Finalizados" value={c.completed} icon={CheckCheck} />
-              <Stat label="Ausentes" value={c.no_show} icon={UserX} tone={c.no_show ? "warning" : "muted"} />
-              <Stat label="Cancelados" value={c.cancelled} icon={Ban} tone="muted" />
-              <Stat label="Receita prevista" value={dash.data?.expected_revenue !== null ? money(dash.data?.expected_revenue) : "—"} icon={Wallet} />
-              <Stat label="Recebido" value={dash.data?.received_revenue !== null ? money(dash.data?.received_revenue) : "—"} icon={CircleDollarSign} tone="primary" />
-            </>
-          )}
-        </div>
+      {dash.error ? <ErrorState error={dash.error} onRetry={() => dash.refetch()} /> : !c ? <Skeleton className="h-[74px] rounded-xl" /> : (
+        <StatGrid>
+          <Stat label="Agendamentos" value={c.total} icon={CalendarCheck2}
+            hint={[c.no_show && `${c.no_show} ausente(s)`, c.cancelled && `${c.cancelled} cancelado(s)`].filter(Boolean).join(" · ") || undefined} />
+          <Stat label="A atender" value={c.waiting + c.confirmed + c.pending} icon={Hourglass} hint={c.waiting ? `${c.waiting} na recepção` : undefined} />
+          <Stat label="Em atendimento" value={c.in_progress} icon={PlayCircle} tone={c.in_progress ? "primary" : "default"} hint={`${c.completed} finalizado(s)`} />
+          {dash.data?.received_revenue !== null ? (
+            <Stat label="Recebido" value={money(dash.data?.received_revenue)} icon={CircleDollarSign} tone="primary"
+              hint={dash.data?.expected_revenue !== null ? `de ${money(dash.data?.expected_revenue)} previstos` : undefined} />
+          ) : <Stat label="Finalizados" value={c.completed} icon={CheckCheck} />}
+        </StatGrid>
       )}
 
       {(next || (dash.data?.in_progress.length ?? 0) > 0) && (
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className={cn("grid gap-2", (dash.data?.in_progress.length ?? 0) + (next ? 1 : 0) > 1 && "md:grid-cols-2")}>
           {dash.data?.in_progress.map((a) => (
             <button key={a.id} onClick={() => open(a)} className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary-soft/50 px-3 py-2.5 text-left">
               <PlayCircle className="size-5 text-primary" />
@@ -111,12 +108,12 @@ function DashboardContent() {
             <EmptyState icon={CalendarCheck2} title="Nenhum agendamento hoje" description="Compartilhe seu link para receber agendamentos online."
               action={<Button variant="outline" size="sm" onClick={async () => { await navigator.clipboard.writeText(tenant!.public_url); toast.success("Link copiado"); }}><Copy /> Copiar meu link</Button>} />
           ) : (
-            <div className="grid gap-2">
+            <AppointmentList>
               {list.data.results.map((a) => (
                 <AppointmentCard key={a.id} appt={a} tz={tz} onOpen={open} onQuick={readOnly ? undefined : quick}
                   canOperate={perms.canOperate} canPay={perms.canPay} showMoney={perms.showMoney} showProfessional={can("agenda.view_all")} />
               ))}
-            </div>
+            </AppointmentList>
           )}
       </section>
 

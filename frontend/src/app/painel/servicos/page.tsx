@@ -171,7 +171,7 @@ export default function ServicesPage() {
               <ul className="divide-y rounded-xl border bg-card">
                 {items.map((s) => (
                   <li key={s.id} className={cn("flex items-center gap-3 px-3 py-2.5", !s.is_active && "opacity-60")}>
-                    {s.image ? <img src={s.image} alt="" className="size-10 rounded-lg object-cover" /> : <span className="grid size-10 place-items-center rounded-lg bg-muted"><Scissors className="size-4 text-muted-foreground" /></span>}
+                    {s.image ? <img src={s.image} alt="" className="size-10 rounded-lg object-cover" /> : null}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13.5px] font-medium">{s.name} {!s.online_booking && <span className="ml-1 rounded bg-muted px-1 text-[10px] font-normal text-muted-foreground">só no painel</span>}</p>
                       <p className="truncate text-[12px] text-muted-foreground">
