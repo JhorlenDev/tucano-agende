@@ -90,3 +90,14 @@ def test_client_ip_ignores_spoofed_forwarded_for(settings, rf):
     assert client_ip(req) == "203.0.113.9"
     settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "NUM_PROXIES": None}
     assert client_ip(req) == "172.18.0.5"
+
+
+def test_throttled_response_has_friendly_message():
+    from rest_framework.exceptions import Throttled
+
+    from apps.core.exceptions import api_exception_handler
+
+    r = api_exception_handler(Throttled(wait=14), {})
+    assert r.status_code == 429
+    assert r.data["error"]["message"] == "Muitas tentativas seguidas. Tente novamente em 14 segundos."
+    assert r.data["error"]["details"] == {"retry_after": 14}

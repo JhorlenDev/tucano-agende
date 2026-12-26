@@ -68,6 +68,15 @@ def api_exception_handler(exc, context):
             response.data, dict
         ) else _first_message(response.data)
 
+    if isinstance(exc, exceptions.Throttled):
+        # A tradução padrão do DRF é truncada ("Pedido foi suprimido..."): mensagem própria e clara.
+        wait = int(exc.wait or 0)
+        message = (
+            f"Muitas tentativas seguidas. Tente novamente em {wait} segundo{'s' if wait != 1 else ''}."
+            if wait else "Muitas tentativas seguidas. Aguarde um instante e tente novamente."
+        )
+        details = {"retry_after": wait or None}
+
     response.data = {"error": {"code": code, "message": message, "details": details}}
     return response
 

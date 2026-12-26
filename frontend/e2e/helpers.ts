@@ -17,11 +17,19 @@ export async function login(page: Page, email: string, password = PASSWORD) {
     await page.waitForURL(/\/(painel|plataforma|onboarding)/);
     return;
   }
-  await page.goto("/entrar");
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await page.waitForURL(/\/(painel|plataforma|onboarding)/);
+  // O login tem limite de tentativas por minuto; numa suíte longa, espera o tempo indicado e tenta de novo.
+  for (let attempt = 0; ; attempt++) {
+    await page.goto("/entrar");
+    await page.getByLabel("E-mail").fill(email);
+    await page.getByLabel("Senha").fill(password);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    const throttled = page.getByText(/Muitas tentativas seguidas/);
+    await page.waitForURL(/\/(painel|plataforma|onboarding)/, { timeout: 15_000 }).catch(() => undefined);
+    if (/\/(painel|plataforma|onboarding)/.test(page.url())) break;
+    if (attempt >= 2 || !(await throttled.isVisible())) throw new Error(`Login falhou para ${email}`);
+    const wait = Number((await throttled.textContent())?.match(/(\d+) segundo/)?.[1] ?? 30);
+    await page.waitForTimeout((wait + 1) * 1000);
+  }
   sessions.set(email, await page.context().cookies());
 }
 
