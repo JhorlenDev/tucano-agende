@@ -18,7 +18,7 @@ export type PublicTab = "services" | "portfolio" | "reviews" | "about";
 export function PublicTabs({ tenant, value, onChange }: { tenant: PublicTenant; value: PublicTab; onChange: (t: PublicTab) => void }) {
   const tabs: [PublicTab, string, number | null][] = [
     ["services", "Serviços", null],
-    ...(tenant.portfolio_count > 0 ? [["portfolio", "Portfólio", tenant.portfolio_count] as [PublicTab, string, number]] : []),
+    ["portfolio", "Portfólio", tenant.portfolio_count || null],
     ["reviews", "Avaliações", tenant.rating.count || null],
     ["about", "Sobre", null],
   ];
@@ -43,7 +43,7 @@ export function PortfolioTab({ slug }: { slug: string }) {
   const [open, setOpen] = useState<PublicPhoto | null>(null);
   if (q.isLoading) return <ListSkeleton rows={3} />;
   if (q.error) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
-  if (!q.data?.length) return <Empty icon={ImageIcon} text="Nenhuma foto no portfólio ainda." />;
+  if (!q.data?.length) return <Empty icon={ImageIcon} text="Em breve, fotos dos trabalhos por aqui." />;
   return (
     <>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
