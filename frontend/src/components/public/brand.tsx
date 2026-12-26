@@ -3,6 +3,7 @@
 import { Globe, MapPin, MessageCircle, Star } from "lucide-react";
 import Link from "next/link";
 
+import { LogoMark } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
 import { initials, isoDate, weekdayOf, whatsappLink } from "@/lib/format";
 
@@ -149,7 +150,12 @@ export function TenantHeader({ tenant, compact, onRatingClick }: { tenant: Publi
 export function PublicFooter() {
   return (
     <footer className="mx-auto max-w-2xl px-4 py-8 text-center text-[11px] text-muted-foreground">
-      Agendamento online por <Link href="/" className="font-medium hover:text-foreground">Tucano Agende</Link> ·{" "}
+      Agendamento online por{" "}
+      <Link href="/" className="inline-flex items-center gap-1 align-middle font-medium hover:text-foreground">
+        {/* A marca mantém o verde do Tucano, mesmo dentro da cor do estabelecimento. */}
+        <span style={{ "--primary": "oklch(0.5 0.11 164)" } as React.CSSProperties} className="inline-flex"><LogoMark className="size-4" /></span>
+        Tucano Agende
+      </Link>{" "}·{" "}
       <Link href="/privacidade" className="hover:text-foreground">Privacidade</Link>
     </footer>
   );
