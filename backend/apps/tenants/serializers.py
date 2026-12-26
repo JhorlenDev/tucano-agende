@@ -5,7 +5,7 @@ from django.db import transaction
 from django.utils.text import slugify
 from rest_framework import serializers
 
-from apps.core.serializers import TenantModelSerializer
+from apps.core.serializers import ClearableImagesMixin, TenantModelSerializer
 
 from .models import RESERVED_SLUGS, BookingSettings, BusinessHours, Membership, Role, Segment, Tenant
 from .permissions import PERMISSIONS, effective_permissions
@@ -25,7 +25,7 @@ def validate_slug_value(value: str, instance=None) -> str:
     return value
 
 
-class TenantSerializer(serializers.ModelSerializer):
+class TenantSerializer(ClearableImagesMixin, serializers.ModelSerializer):
     public_url = serializers.CharField(read_only=True)
     segment_label = serializers.CharField(source="get_segment_display", read_only=True)
 

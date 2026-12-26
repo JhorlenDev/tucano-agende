@@ -1,12 +1,22 @@
+from django.conf import settings
+
 from .models import AuditLog
 
 
 def client_ip(request) -> str | None:
+    """IP do cliente considerando apenas proxies confiáveis (TRUSTED_PROXY_COUNT).
+
+    Valores à esquerda no X-Forwarded-For são informados pelo cliente e podem ser forjados;
+    usamos o endereço adicionado pelo último proxy confiável (mesma regra do throttling do DRF).
+    """
     if request is None:
         return None
+    proxies = settings.REST_FRAMEWORK.get("NUM_PROXIES") or 0
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    if proxies and forwarded:
+        hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+        if hops:
+            return hops[-min(proxies, len(hops))]
     return request.META.get("REMOTE_ADDR")
 
 

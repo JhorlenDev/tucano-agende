@@ -142,6 +142,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- DRF -------------------------------------------------------------------
 REST_FRAMEWORK = {
+    # Quantidade de proxies reversos confiáveis à frente do Django (Nginx = 1). 0 em dev sem proxy.
+    "NUM_PROXIES": int(env("TRUSTED_PROXY_COUNT", "0")) or None,
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.CookieOrHeaderJWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.DefaultPagination",

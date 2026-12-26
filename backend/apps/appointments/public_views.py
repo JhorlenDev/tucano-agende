@@ -288,7 +288,7 @@ class PublicAppointmentView(PublicBase):
         appt = _find_public_appointment(t, code, request.query_params)
         return Response(public_appointment_payload(request, appt))
 
-    @extend_schema(summary="Consulta agendamento por código + telefone", request=_Credentials, responses=OpenApiTypes.OBJECT)
+    @extend_schema(summary="Consulta agendamento por código + telefone", operation_id="public_appointment_lookup", request=_Credentials, responses=OpenApiTypes.OBJECT)
     def post(self, request, slug, code):
         t = get_public_tenant(slug)
         appt = _find_public_appointment(t, code, request.data)

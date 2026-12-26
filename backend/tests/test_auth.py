@@ -80,3 +80,13 @@ def test_unauthenticated_access_denied():
     r = APIClient().get("/api/v1/services/")
     assert r.status_code == 401
     assert "error" in r.json()
+
+
+def test_client_ip_ignores_spoofed_forwarded_for(settings, rf):
+    from apps.audit.services import client_ip
+
+    settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "NUM_PROXIES": 1}
+    req = rf.get("/", HTTP_X_FORWARDED_FOR="6.6.6.6, 203.0.113.9", REMOTE_ADDR="172.18.0.5")
+    assert client_ip(req) == "203.0.113.9"
+    settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "NUM_PROXIES": None}
+    assert client_ip(req) == "172.18.0.5"

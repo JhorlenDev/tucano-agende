@@ -100,7 +100,7 @@ class ReportView(TenantAPIView):
 
 
 class ReportCatalogView(TenantAPIView):
-    @extend_schema(summary="Relatórios disponíveis", responses=OpenApiTypes.OBJECT)
+    @extend_schema(summary="Relatórios disponíveis", operation_id="reports_catalog", responses=OpenApiTypes.OBJECT)
     def get(self, request):
         return Response({
             "enabled": has_feature(request.tenant, "reports"),

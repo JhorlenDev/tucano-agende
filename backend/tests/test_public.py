@@ -138,3 +138,13 @@ def test_public_availability(pub, ctx):
 def test_inactive_professional_not_offered(pub, ctx):
     Professional.objects.filter(pk=ctx.professional.pk).update(is_active=False)
     assert pub.get(f"/api/v1/public/{ctx.tenant.slug}/services/").json() == []
+
+
+def test_public_plans_lists_only_active(api):
+    from apps.subscriptions.models import Plan
+
+    Plan.objects.filter(slug="empresarial").update(is_active=False)
+    r = api.get("/api/v1/plans/")
+    assert r.status_code == 200
+    slugs = [p["slug"] for p in r.json()]
+    assert "empresarial" not in slugs and "individual" in slugs

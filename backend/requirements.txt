@@ -8,6 +8,8 @@ django-redis>=6.0,<8
 psycopg[binary]>=3.2,<4
 redis>=5.2,<9
 celery>=5.5,<6
+# exigido pelo transporte Redis do kombu (não vem como dependência declarada)
+packaging>=24
 gunicorn>=23,<28
 whitenoise>=6.9,<7
 Pillow>=11,<14

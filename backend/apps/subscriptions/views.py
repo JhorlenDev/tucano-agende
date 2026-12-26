@@ -1,6 +1,8 @@
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.core.views import TenantAPIView
 
@@ -22,3 +24,14 @@ class CurrentSubscriptionView(TenantAPIView):
             "invoices": InvoiceSerializer(sub.invoices.all()[:24], many=True).data,
             "plans": PlanSerializer(Plan.objects.filter(is_active=True), many=True).data,
         })
+
+
+class PublicPlansView(APIView):
+    """Planos ativos (para a página institucional). Não expõe dados de clientes."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(summary="Planos disponíveis (público)", responses=PlanSerializer(many=True))
+    def get(self, request):
+        return Response(PlanSerializer(Plan.objects.filter(is_active=True).order_by("sort_order", "price_monthly"), many=True).data)
