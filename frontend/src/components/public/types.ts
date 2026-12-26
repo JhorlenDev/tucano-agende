@@ -9,6 +9,12 @@ export type PublicTenant = {
   phone: string;
   whatsapp: string;
   instagram: string;
+  facebook: string;
+  tiktok: string;
+  website: string;
+  email: string;
+  rating: { average: number | null; count: number };
+  portfolio_count: number;
   address: string;
   timezone: string;
   accepting_bookings: boolean;
@@ -31,10 +37,20 @@ export type PublicService = {
   name: string;
   description: string;
   category: string | null;
+  category_icon: string;
   price: string;
   duration_minutes: number;
   image: string | null;
   professional_ids: string[];
+};
+
+export type PublicPhoto = { id: string; image: string; caption: string; professional: string | null };
+
+export type PublicReviews = {
+  average: number | null;
+  count: number;
+  distribution: Record<"5" | "4" | "3" | "2" | "1", number>;
+  results: { id: string; rating: number; comment: string; author: string; professional: string; services: string[]; created_at: string }[];
 };
 
 export type PublicProfessional = { id: string; name: string; specialties: string; photo: string | null };
@@ -55,6 +71,8 @@ export type PublicAppointment = {
   can_cancel: boolean;
   can_reschedule: boolean;
   change_deadline: string;
+  can_review: boolean;
+  review: { rating: number; comment: string } | null;
   token?: string;
 };
 

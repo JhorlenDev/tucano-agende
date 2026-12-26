@@ -13,6 +13,9 @@ export type Tenant = {
   primary_color: string;
   phone: string;
   whatsapp: string;
+  facebook: string;
+  tiktok: string;
+  website: string;
   email: string;
   instagram: string;
   address_line: string;
@@ -67,7 +70,7 @@ export type Service = {
   sort_order: number;
 };
 
-export type Category = { id: string; name: string; sort_order: number };
+export type Category = { id: string; name: string; icon: string; sort_order: number };
 
 export type Professional = {
   id: string;

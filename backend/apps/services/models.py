@@ -12,8 +12,16 @@ def _image_path(instance, filename):
     return tenant_upload_path(instance, filename, "services")
 
 
+# Ícones de linha disponíveis para categorias (o frontend mapeia cada chave para um desenho).
+CATEGORY_ICONS = [
+    "scissors", "wind", "palette", "droplets", "sparkles", "hand", "footprints", "baby",
+    "eye", "brush", "flower", "smile", "gem", "heart",
+]
+
+
 class ServiceCategory(TenantModel):
     name = models.CharField(max_length=60)
+    icon = models.CharField("ícone", max_length=20, blank=True, choices=[(k, k) for k in CATEGORY_ICONS])
     sort_order = models.PositiveIntegerField(default=0)
 
     class Meta:

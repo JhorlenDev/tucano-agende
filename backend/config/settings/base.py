@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "apps.reports",
     "apps.audit",
     "apps.backoffice",
+    "apps.showcase",
 ]
 
 MIDDLEWARE = [

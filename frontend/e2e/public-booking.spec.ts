@@ -83,6 +83,17 @@ test.describe("Agendamento pela página pública (celular)", () => {
     await panel.getByText(customer).first().click();
     await expect(panel.getByText("Corte masculino").first()).toBeVisible();
     await staff.close();
+
+    // 9. Cliente avalia o atendimento finalizado e a avaliação aparece na página
+    await page.reload();
+    await page.getByRole("radio", { name: "5 estrelas" }).click();
+    const comment = `Atendimento nota dez ${phone.slice(-4)}`;
+    await page.getByLabel("Comentário").fill(comment);
+    await page.getByRole("button", { name: "Enviar avaliação" }).click();
+    await expect(page.getByText("Obrigado pelo retorno!")).toBeVisible();
+    await page.goto("/agendar/barbearia-joao");
+    await page.getByRole("tab", { name: /Avaliações/ }).click();
+    await expect(page.getByText(comment)).toBeVisible();
     expect(errors, errors.join("\n")).toEqual([]);
   });
 });

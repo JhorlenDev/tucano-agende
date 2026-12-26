@@ -1,11 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Clock, Pencil, Plus, Scissors, Search } from "lucide-react";
+import { Clock, Pencil, Plus, Scissors, Search, Tags, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Field, NativeSelect } from "@/components/shared/field";
+import { CATEGORY_ICONS, CategoryIcon } from "@/components/shared/category-icon";
 import { ImageInput } from "@/components/shared/image-input";
 import { PageHeader } from "@/components/shared/page-header";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
@@ -131,6 +132,69 @@ function ServiceDialog({ open, onOpenChange, service }: { open: boolean; onOpenC
   );
 }
 
+function CategoryRow({ cat, onSaved }: { cat?: Category; onSaved: () => void }) {
+  const [name, setName] = useState(cat?.name ?? "");
+  const [icon, setIcon] = useState(cat?.icon ?? "");
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const dirty = !cat || name !== cat.name || icon !== cat.icon;
+  const save = async () => {
+    setBusy(true);
+    try {
+      if (cat) await api(`/service-categories/${cat.id}/`, { method: "PATCH", body: { name: name.trim(), icon } });
+      else await api("/service-categories/", { body: { name: name.trim(), icon } });
+      toast.success(cat ? "Categoria atualizada" : "Categoria criada");
+      if (!cat) { setName(""); setIcon(""); }
+      onSaved();
+    } catch (err) { toast.error(errorMessage(err)); } finally { setBusy(false); }
+  };
+  const remove = async () => {
+    try {
+      await api(`/service-categories/${cat!.id}/`, { method: "DELETE" });
+      toast.success("Categoria removida");
+      onSaved();
+    } catch (err) { toast.error(errorMessage(err)); }
+  };
+  return (
+    <li className="py-2.5">
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={() => setPicking((p) => !p)} aria-label="Escolher ícone" aria-expanded={picking}
+          className="grid size-9 shrink-0 place-items-center rounded-xl border border-input bg-card text-primary">
+          {icon ? <CategoryIcon name={icon} className="size-[18px]" /> : <Plus className="size-4 text-muted-foreground" />}
+        </button>
+        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={cat ? "" : "Nova categoria"} aria-label="Nome da categoria" />
+        {dirty && <Button size="sm" disabled={busy || !name.trim()} onClick={save}>{busy && <Spinner />}{cat ? "Salvar" : "Adicionar"}</Button>}
+        {cat && !dirty && <Button size="icon-sm" variant="ghost" aria-label={`Remover ${cat.name}`} onClick={remove}><Trash2 /></Button>}
+      </div>
+      {picking && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {Object.entries(CATEGORY_ICONS).map(([key, { icon: Icon, label }]) => (
+            <button key={key} type="button" onClick={() => { setIcon(key); setPicking(false); }} aria-label={label} title={label}
+              className={cn("grid size-9 place-items-center rounded-lg text-foreground/75 hover:bg-muted", icon === key && "bg-primary-soft text-primary")}>
+              <Icon className="size-[18px]" />
+            </button>
+          ))}
+          {icon && <button type="button" onClick={() => { setIcon(""); setPicking(false); }} className="h-9 rounded-lg px-2 text-[12px] text-muted-foreground hover:bg-muted">Sem ícone</button>}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function CategoriesDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const qc = useQueryClient();
+  const { data: categories } = useCategories();
+  const refresh = () => { qc.invalidateQueries({ queryKey: qk.categories }); qc.invalidateQueries({ queryKey: qk.services }); };
+  return (
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} title="Categorias" description="Organizam os serviços em filtros na sua página (ex.: Cabelo, Tratamentos).">
+      <ul className="divide-y divide-foreground/5">
+        {(categories ?? []).map((c) => <CategoryRow key={`${c.id}-${c.name}-${c.icon}`} cat={c} onSaved={refresh} />)}
+        <CategoryRow onSaved={refresh} />
+      </ul>
+    </ResponsiveDialog>
+  );
+}
+
 export default function ServicesPage() {
   const { can, readOnly } = useTenantSession();
   const { data, isLoading, error, refetch } = useServices();
@@ -139,6 +203,9 @@ export default function ServicesPage() {
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<Service | null>(null);
   const [open, setOpen] = useState(false);
+  const [catsOpen, setCatsOpen] = useState(false);
+  const { data: categories } = useCategories();
+  const iconOf = (name: string) => categories?.find((c) => c.name === name)?.icon;
   const manage = can("services.manage") && !readOnly;
 
   const groups = useMemo(() => {
@@ -152,7 +219,12 @@ export default function ServicesPage() {
   return (
     <div>
       <PageHeader title="Serviços" description="Catálogo exibido na sua página de agendamento."
-        actions={manage && <Button onClick={() => { setEditing(null); setOpen(true); }}><Plus /> Novo serviço</Button>} />
+        actions={manage && (
+          <>
+            <Button variant="outline" onClick={() => setCatsOpen(true)}><Tags /> Categorias</Button>
+            <Button onClick={() => { setEditing(null); setOpen(true); }}><Plus /> Novo serviço</Button>
+          </>
+        )} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">
           <Search className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" />
@@ -167,7 +239,7 @@ export default function ServicesPage() {
         <div className="grid gap-4">
           {groups.map(([cat, items]) => (
             <section key={cat}>
-              <h2 className="mb-1.5 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">{cat}</h2>
+              <h2 className="mb-2 flex items-center gap-1.5 px-1 font-heading text-[15px] font-bold"><CategoryIcon name={iconOf(cat)} className="size-4 text-primary" />{cat}</h2>
               <ul className="divide-y overflow-hidden surface">
                 {items.map((s) => (
                   <li key={s.id} className={cn("flex items-center gap-3 px-3 py-2.5", !s.is_active && "opacity-60")}>
@@ -189,6 +261,7 @@ export default function ServicesPage() {
         </div>
       )}
       <ServiceDialog open={open} onOpenChange={setOpen} service={editing} />
+      <CategoriesDialog open={catsOpen} onOpenChange={setCatsOpen} />
     </div>
   );
 }

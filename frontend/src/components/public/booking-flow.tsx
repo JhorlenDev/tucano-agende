@@ -2,14 +2,15 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft, CalendarCheck, CalendarPlus, Check, ChevronRight, Clock, MessageCircle, Search, Share2, UserRound, Users,
+  ArrowLeft, CalendarCheck, CalendarPlus, Check, ChevronRight, Clock, MessageCircle, Search, Share2, Star, UserRound, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { SlotPicker } from "@/components/agenda/slot-picker";
+import { CategoryIcon } from "@/components/shared/category-icon";
 import { Field } from "@/components/shared/field";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
 import { ErrorState, ListSkeleton, Spinner } from "@/components/shared/states";
@@ -24,6 +25,8 @@ import { cn } from "@/lib/utils";
 
 import { BrandScope, PublicFooter, TenantHeader } from "./brand";
 import { DayStrip } from "./day-strip";
+import { serviceIcon } from "./service-icon";
+import { AboutTab, PortfolioTab, type PublicTab, PublicTabs, ReviewsTab } from "./showcase";
 import {
   type PublicAppointment, type PublicProfessional, type PublicService, type PublicTenant, saveBooking, savedBookings,
 } from "./types";
@@ -73,11 +76,23 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
   const today = isoDate(new Date(), tenant.timezone);
   const [date, setDate] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
+  const [autoSkip, setAutoSkip] = useState(0); // dias que ainda podem ser pulados automaticamente sem vaga
   const [form, setForm] = useState({ name: "", phone: "", notes: "", accept: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PublicAppointment | null>(null);
   const [lookup, setLookup] = useState(false);
+  const [tab, setTab] = useState<PublicTab>("services");
+  const [category, setCategory] = useState<string | null>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [step]);
   const [recent, setRecent] = useState<ReturnType<typeof savedBookings>>([]);
   useEffect(() => setRecent(savedBookings(slug)), [slug, result]);
 
@@ -103,11 +118,25 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
   const openWeekdays = useMemo(() => new Set(tenant.business_hours.map((h) => h.weekday)), [tenant.business_hours]);
   const isOpen = (wd: number) => openWeekdays.size === 0 || openWeekdays.has(wd);
 
+  // Primeira visita à etapa de horário: avança até achar um dia com vaga.
+  useEffect(() => {
+    if (step !== "time" || !date || autoSkip <= 0 || !availQ.data || availQ.isFetching) return;
+    if (availQ.data.slots.length) { setAutoSkip(0); return; }
+    let d = addDays(date, 1);
+    for (let i = 0; i < 7 && !isOpen(weekdayOf(d)); i++) d = addDays(d, 1);
+    setAutoSkip((n) => n - 1);
+    setDate(d);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, date, autoSkip, availQ.data, availQ.isFetching]);
+
+
   const grouped = useMemo(() => {
-    const map = new Map<string, PublicService[]>();
+    const map = new Map<string, { icon: string; items: PublicService[] }>();
     for (const s of services) {
-      const k = s.category ?? "Serviços";
-      map.set(k, [...(map.get(k) ?? []), s]);
+      const k = s.category ?? "Outros";
+      const g = map.get(k) ?? { icon: s.category ? s.category_icon : "", items: [] };
+      g.items.push(s);
+      map.set(k, g);
     }
     return [...map.entries()];
   }, [services]);
@@ -137,6 +166,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
       let d = today;
       for (let i = 0; i < 14 && !isOpen(weekdayOf(d)); i++) d = addDays(d, 1);
       setDate(d);
+      setAutoSkip(14);
     }
     setStep("time");
   };
@@ -186,6 +216,9 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
     }
   };
 
+  // Procurando automaticamente o primeiro dia com vaga: mostra carregando em vez de "sem horário".
+  const searching = autoSkip > 0 && !availQ.data?.slots.length;
+
   const profName = professional && professional !== ANY ? profsQ.data?.find((p) => p.id === professional)?.name : null;
 
   if (step === "done" && result) return <Receipt tenant={tenant} appt={result} onNew={() => {
@@ -193,18 +226,19 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
   }} />;
 
   return (
-    <div className="pb-28">
-      <TenantHeader tenant={tenant} compact={step !== "services"} />
+    <div className="pb-32">
+      <TenantHeader tenant={tenant} compact={step !== "services"} onRatingClick={() => setTab("reviews")} />
+      {step === "services" && <div ref={sentinel} aria-hidden />}
 
-      <main className="mx-auto mt-4 max-w-2xl px-4">
+      <main className={cn("mx-auto max-w-2xl px-4", step === "services" ? "mt-6" : "mt-4")}>
         {!tenant.accepting_bookings && (
-          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-[13px] text-amber-900">
             Este estabelecimento não está recebendo agendamentos online no momento.
             {(tenant.whatsapp || tenant.phone) && <> <a className="font-medium underline" href={whatsappLink(tenant.whatsapp || tenant.phone)} target="_blank" rel="noreferrer">Fale pelo WhatsApp</a>.</>}
           </div>
         )}
         {tenant.booking.notice && step === "services" && (
-          <p className="mb-4 rounded-xl bg-primary-soft px-3 py-2 text-[13px] text-primary-soft-foreground">{tenant.booking.notice}</p>
+          <p className="mb-4 rounded-2xl bg-primary-soft px-4 py-3 text-[13px] text-primary-soft-foreground">{tenant.booking.notice}</p>
         )}
         {step === "services" && recent.length > 0 && (
           <div className="mb-4 surface p-3">
@@ -224,42 +258,94 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
           </button>
         )}
 
-        <Stepper step={step} />
-
         {step === "services" && (
+          <>
+          <div aria-hidden={!stuck}
+            className={cn("fixed inset-x-0 top-0 z-30 h-12 bg-background/85 backdrop-blur-xl backdrop-saturate-150 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              stuck ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0")}>
+            <div className="mx-auto flex h-full max-w-2xl items-center gap-2.5 px-4">
+              <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                {tenant.logo ? <img src={tenant.logo} alt="" className="size-full object-cover" /> : initials(tenant.name)}
+              </span>
+              <p className="min-w-0 flex-1 truncate font-heading text-[15px] font-bold">{tenant.name}</p>
+              {tenant.rating.count > 0 && tenant.rating.average !== null && (
+                <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold tabular"><Star aria-hidden className="size-3.5 fill-beak text-beak" />{tenant.rating.average.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}</span>
+              )}
+            </div>
+          </div>
+          <div className={cn("sticky top-0 z-20 -mx-4 mb-4 px-4 pt-2 pb-2.5 backdrop-blur-xl backdrop-saturate-150 transition-[transform,background-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+            stuck ? "translate-y-12 bg-background/85 shadow-[0_1px_0_oklch(0.2_0.02_165/0.06)]" : "bg-transparent")}>
+            <PublicTabs tenant={tenant} value={tab} onChange={(t) => { setTab(t); if (stuck && sentinel.current) window.scrollTo({ top: sentinel.current.getBoundingClientRect().top + window.scrollY + 1, behavior: "smooth" }); }} />
+            {tab === "services" && grouped.length > 1 && (
+              <div className="mt-2.5">
+            {grouped.length > 1 && (
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 scrollbar-none" role="group" aria-label="Filtrar por categoria">
+                {[null, ...grouped.map(([c]) => c)].map((c) => {
+                  const g = c ? grouped.find(([k]) => k === c)?.[1] : null;
+                  const on = category === c;
+                  return (
+                    <button key={c ?? "all"} type="button" aria-pressed={on} onClick={() => setCategory(c)}
+                      className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-card px-3.5 text-[13px] font-medium shadow-[0_1px_2px_oklch(0.2_0.02_165/0.06)] ring-1 ring-foreground/5 transition-colors",
+                        on && "bg-primary text-primary-foreground ring-primary")}>
+                      <CategoryIcon name={g?.icon} className="size-4" />
+                      {c ?? "Todos"}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+              </div>
+            )}
+          </div>
+          </>
+        )}
+        {step === "services" && tab === "portfolio" && <PortfolioTab slug={slug} />}
+        {step === "services" && tab === "reviews" && <ReviewsTab slug={slug} />}
+        {step === "services" && tab === "about" && <AboutTab tenant={tenant} />}
+
+        {step !== "services" && <Stepper step={step} />}
+
+        {step === "services" && tab === "services" && (
           <section aria-labelledby="h-services">
-            <div className="mb-2 flex items-center justify-between">
-              <h2 id="h-services" className="text-[15px] font-semibold">Escolha o serviço</h2>
-              <button type="button" onClick={() => setLookup(true)} className="inline-flex items-center gap-1 text-[12.5px] text-muted-foreground hover:text-primary">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 id="h-services" className="font-heading text-[18px] font-bold">Escolha o serviço</h2>
+              <button type="button" onClick={() => setLookup(true)} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-card px-3 text-[12.5px] font-medium text-foreground/80 shadow-[0_1px_2px_oklch(0.2_0.02_165/0.06)] ring-1 ring-foreground/5 hover:text-primary">
                 <Search className="size-3.5" /> Já agendei
               </button>
             </div>
             {servicesQ.isLoading ? <ListSkeleton rows={4} /> : servicesQ.error ? <ErrorState error={servicesQ.error} onRetry={() => servicesQ.refetch()} /> : !services.length ? (
               <p className="surface p-4 text-center text-[13px] text-muted-foreground">Nenhum serviço disponível para agendamento online.</p>
             ) : (
-              <div className="space-y-4">
-                {grouped.map(([cat, items]) => (
+              <div className="space-y-5">
+                {grouped.filter(([cat]) => !category || cat === category).map(([cat, { icon, items }]) => (
                   <div key={cat}>
-                    {grouped.length > 1 && <h3 className="mb-1.5 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">{cat}</h3>}
-                    <ul className="divide-y overflow-hidden surface">
+                    {grouped.length > 1 && !category && (
+                      <h3 className="mb-2 flex items-center gap-1.5 px-1 font-heading text-[15px] font-bold">
+                        <CategoryIcon name={icon} className="size-4 text-primary" />{cat}
+                      </h3>
+                    )}
+                    <ul className="grid gap-2.5">
                       {items.map((s) => {
                         const on = serviceIds.includes(s.id);
+                        const Icon = serviceIcon(s.name, s.category);
                         return (
                           <li key={s.id}>
                             <button type="button" aria-pressed={on} disabled={!tenant.accepting_bookings}
                               onClick={() => setServiceIds(on ? serviceIds.filter((x) => x !== s.id) : [...serviceIds, s.id])}
-                              className={cn("flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-muted/40 disabled:opacity-60", on && "bg-primary-soft/60 hover:bg-primary-soft/60")}>
-                              {s.image && <img src={s.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />}
+                              className={cn("surface flex w-full items-center gap-3.5 p-3 text-left transition-transform active:scale-[0.99] disabled:opacity-60", on && "outline-2 outline-primary")}>
+                              {s.image ? <img src={s.image} alt="" className="size-16 shrink-0 rounded-2xl object-cover" /> : (
+                                <span aria-hidden className="grid size-16 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary"><Icon className="size-7" strokeWidth={1.75} /></span>
+                              )}
                               <div className="min-w-0 flex-1">
-                                <p className="text-[14px] font-medium">{s.name}</p>
-                                {s.description && <p className="line-clamp-2 text-[12px] text-muted-foreground">{s.description}</p>}
-                                <p className="mt-0.5 flex items-center gap-2 text-[12.5px]">
-                                  <span className="font-semibold tabular">{money(s.price)}</span>
-                                  <span className="inline-flex items-center gap-0.5 text-muted-foreground"><Clock className="size-3" />{minutes(s.duration_minutes)}</span>
+                                <p className="text-[15px] font-semibold leading-snug">{s.name}</p>
+                                {s.description && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted-foreground">{s.description}</p>}
+                                <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px]">
+                                  <span className="rounded-full bg-primary-soft px-2 py-0.5 font-semibold text-primary-soft-foreground tabular">{money(s.price)}</span>
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-muted-foreground"><Clock className="size-3" />{minutes(s.duration_minutes)}</span>
                                 </p>
                               </div>
-                              <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border", on && "border-primary bg-primary text-primary-foreground")}>
-                                {on && <Check className="size-3" />}
+                              <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border-2 border-foreground/15 transition-colors", on && "border-primary bg-primary text-primary-foreground")}>
+                                {on && <Check className="size-3.5" strokeWidth={3} />}
                               </span>
                             </button>
                           </li>
@@ -275,21 +361,21 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
 
         {step === "professional" && (
           <section aria-labelledby="h-prof">
-            <h2 id="h-prof" className="mb-2 text-[15px] font-semibold">Com quem?</h2>
+            <h2 id="h-prof" className="mb-3 font-heading text-[18px] font-bold">Com quem?</h2>
             {profsQ.isLoading ? <ListSkeleton rows={3} /> : (
-              <ul className="divide-y overflow-hidden surface">
+              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {tenant.booking.allow_any_professional && (
                   <li>
-                    <ChoiceRow onClick={() => { setProfessional(ANY); goTime(); }} active={professional === ANY}
-                      icon={<span aria-hidden className="grid size-10 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><Users className="size-5" /></span>}
-                      title="Qualquer profissional" subtitle="Mostra todos os horários livres" />
+                    <ProCard onClick={() => { setProfessional(ANY); goTime(); }} active={professional === ANY}
+                      avatar={<span aria-hidden className="grid size-20 place-items-center rounded-full bg-primary-soft text-primary"><Users className="size-8" strokeWidth={1.75} /></span>}
+                      title="Qualquer profissional" subtitle="Todos os horários livres" />
                   </li>
                 )}
                 {profsQ.data?.map((p) => (
                   <li key={p.id}>
-                    <ChoiceRow onClick={() => { setProfessional(p.id); goTime(); }} active={professional === p.id}
-                      icon={p.photo ? <img src={p.photo} alt="" className="size-10 rounded-full object-cover" /> : (
-                        <span aria-hidden className="grid size-10 place-items-center rounded-full bg-muted text-[13px] font-semibold">{initials(p.name)}</span>
+                    <ProCard onClick={() => { setProfessional(p.id); goTime(); }} active={professional === p.id}
+                      avatar={p.photo ? <img src={p.photo} alt="" className="size-20 rounded-full object-cover" /> : (
+                        <span aria-hidden style={avatarColors(p.name)} className="grid size-20 place-items-center rounded-full font-heading text-[22px] font-bold">{initials(p.name)}</span>
                       )}
                       title={p.name} subtitle={p.specialties} />
                   </li>
@@ -301,15 +387,16 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
 
         {step === "time" && date && (
           <section aria-labelledby="h-time" className="space-y-3">
-            <h2 id="h-time" className="text-[15px] font-semibold">Escolha o dia e horário</h2>
+            <h2 id="h-time" className="font-heading text-[18px] font-bold">Escolha o dia e horário</h2>
             <DayStrip start={today} count={Math.min(tenant.booking.max_days_ahead, 90)} value={date} isOpen={isOpen}
-              onChange={(d) => { setDate(d); setSlot(null); }} />
+              onChange={(d) => { setAutoSkip(0); setDate(d); setSlot(null); }} />
             <p className="text-[13px] font-medium first-letter:uppercase">{longDay(`${date}T12:00:00Z`, "UTC")}</p>
             {availQ.error ? <ErrorState error={availQ.error} onRetry={() => availQ.refetch()} /> : (
-              <SlotPicker data={availQ.data} loading={availQ.isLoading} value={slot} onChange={(s) => setSlot(s)} />
+              <SlotPicker data={searching ? undefined : availQ.data} loading={availQ.isLoading || searching} value={slot} onChange={(s) => setSlot(s)} />
             )}
-            {availQ.data && !availQ.data.slots.length && (
+            {availQ.data && !availQ.data.slots.length && !searching && (
               <Button variant="outline" size="sm" onClick={() => {
+                setAutoSkip(0);
                 setDate(addDays(date, 1));
               }}>Ver próximo dia</Button>
             )}
@@ -324,7 +411,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
               <p className="text-muted-foreground">{profName ? `com ${profName}` : "Profissional definido automaticamente"} · {minutes(totalMin)}</p>
               <p className="mt-1 font-semibold tabular">{money(totalPrice)}</p>
             </div>
-            <h2 id="h-details" className="text-[15px] font-semibold">Seus dados</h2>
+            <h2 id="h-details" className="font-heading text-[18px] font-bold">Seus dados</h2>
             <div className="grid gap-3">
               <Field label="Nome" htmlFor="b-name" error={errors.name}>
                 <Input id="b-name" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-10" />
@@ -350,11 +437,11 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
       </main>
 
       {/* Barra inferior fixa (polegar) */}
-      {(step === "services" && serviceIds.length > 0) || (step === "time" && slot) || step === "details" ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 backdrop-blur pb-safe">
-          <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+      {(step === "services" && tab === "services" && serviceIds.length > 0) || (step === "time" && slot) || step === "details" ? (
+        <div className="fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-20">
+          <div className="glass mx-auto flex max-w-2xl items-center gap-3 rounded-[26px] py-2.5 pr-2.5 pl-5">
             <div className="min-w-0 flex-1 text-[12.5px]">
-              <p className="font-semibold tabular">{money(totalPrice)} <span className="font-normal text-muted-foreground">· {minutes(totalMin)}</span></p>
+              <p className="text-[14px] font-bold tabular">{money(totalPrice)} <span className="font-normal text-muted-foreground">· {minutes(totalMin)}</span></p>
               <p className="truncate text-muted-foreground">
                 {step === "services" ? `${serviceIds.length} serviço(s)` : slot ? `${timeOf(slot, tenant.timezone)} · ${longDay(slot, tenant.timezone)}` : ""}
               </p>
@@ -387,15 +474,20 @@ function Stepper({ step }: { step: Step }) {
   );
 }
 
-function ChoiceRow({ icon, title, subtitle, onClick, active }: { icon: React.ReactNode; title: string; subtitle?: string; onClick: () => void; active?: boolean }) {
+/** Cores estáveis por nome para o avatar sem foto. */
+function avatarColors(name: string): React.CSSProperties {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return { background: `oklch(0.93 0.05 ${h})`, color: `oklch(0.38 0.09 ${h})` };
+}
+
+function ProCard({ avatar, title, subtitle, onClick, active }: { avatar: React.ReactNode; title: string; subtitle?: string; onClick: () => void; active?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={cn("flex w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-muted/40", active && "bg-primary-soft/60")}>
-      {icon}
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-medium">{title}</span>
-        {subtitle && <span className="block truncate text-[12px] text-muted-foreground">{subtitle}</span>}
-      </span>
-      <ChevronRight className="size-4 text-muted-foreground" />
+    <button type="button" onClick={onClick}
+      className={cn("surface flex h-full w-full flex-col items-center px-3 pt-4 pb-3.5 text-center transition-transform active:scale-[0.98]", active && "outline-2 outline-primary")}>
+      {avatar}
+      <span className="mt-2.5 block text-[14.5px] leading-snug font-semibold">{title}</span>
+      {subtitle && <span className="mt-0.5 line-clamp-2 block text-[12px] text-muted-foreground">{subtitle}</span>}
     </button>
   );
 }
@@ -432,16 +524,16 @@ function Receipt({ tenant, appt, onNew }: { tenant: PublicTenant; appt: PublicAp
   return (
     <div className="pb-10">
       <TenantHeader tenant={tenant} compact />
-      <main className="mx-auto max-w-2xl px-4">
-        <div className="rounded-2xl border bg-card p-5 text-center shadow-sm">
-          <span className="mx-auto grid size-12 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-6" /></span>
-          <h2 className="mt-3 text-lg font-semibold">{pending ? "Pedido de agendamento enviado!" : "Agendamento confirmado!"}</h2>
+      <main className="mx-auto mt-4 max-w-2xl px-4">
+        <div className="surface mt-2 p-6 text-center">
+          <span className="mx-auto grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg ring-8 ring-primary-soft"><Check className="size-8" strokeWidth={2.5} /></span>
+          <h2 className="mt-4 font-heading text-[22px] font-extrabold">{pending ? "Pedido de agendamento enviado!" : "Agendamento confirmado!"}</h2>
           {pending && <p className="mt-1 text-[13px] text-muted-foreground">O estabelecimento vai confirmar seu horário em breve.</p>}
           <p className="mt-3 text-[12px] text-muted-foreground">Código do agendamento</p>
           <p className="font-mono text-2xl font-semibold tracking-[0.2em]" data-testid="booking-code">{appt.code}</p>
         </div>
 
-        <dl className="mt-4 divide-y rounded-2xl border bg-card text-[13.5px]">
+        <dl className="mt-3 divide-y overflow-hidden surface text-[13.5px]">
           <Row label="Data"><span className="first-letter:uppercase">{longDay(appt.start_at, tz)}</span></Row>
           <Row label="Horário">{timeOf(appt.start_at, tz)} – {timeOf(appt.end_at, tz)}</Row>
           <Row label="Profissional"><UserRound className="mr-1 inline size-3.5" />{appt.professional}</Row>

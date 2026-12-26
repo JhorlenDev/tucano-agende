@@ -62,8 +62,13 @@ export function whatsappLink(phone: string, text?: string) {
   return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
+const SMALL_WORDS = new Set(["da", "de", "do", "das", "dos", "e", "a", "o"]);
+
+/** Iniciais ignorando preposições ("Salão da Ana" → "SA"). */
 export function initials(name: string) {
-  return name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
+  const words = name.split(" ").filter(Boolean);
+  const main = words.filter((w) => !SMALL_WORDS.has(w.toLowerCase()));
+  return (main.length ? main : words).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
 }
 
 /** Link de compartilhamento do WhatsApp (o usuário escolhe o contato). */

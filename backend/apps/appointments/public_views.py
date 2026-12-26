@@ -51,6 +51,9 @@ class PublicBase(APIView):
 class PublicTenantView(PublicBase):
     @extend_schema(summary="Dados públicos do estabelecimento", responses=OpenApiTypes.OBJECT)
     def get(self, request, slug):
+        from apps.showcase.models import PortfolioPhoto
+        from apps.showcase.views import rating_summary
+
         t = get_public_tenant(slug)
         cfg = engine.get_booking_settings(t)
         hours = BusinessHours.objects.filter(tenant=t).order_by("weekday", "start_time")
@@ -66,6 +69,12 @@ class PublicTenantView(PublicBase):
                 "phone": t.phone,
                 "whatsapp": t.whatsapp,
                 "instagram": t.instagram,
+                "facebook": t.facebook,
+                "tiktok": t.tiktok,
+                "website": t.website,
+                "email": t.email,
+                "rating": rating_summary(t),
+                "portfolio_count": PortfolioPhoto.objects.filter(tenant=t).count(),
                 "address": ", ".join(x for x in [t.address_line, t.address_city, t.address_state] if x),
                 "timezone": t.timezone,
                 "accepting_bookings": tenant_accepts_bookings(t),
@@ -107,6 +116,7 @@ class PublicServicesView(PublicBase):
                     "name": s.name,
                     "description": s.description,
                     "category": s.category.name if s.category else None,
+                    "category_icon": s.category.icon if s.category else "",
                     "price": str(s.price),
                     "duration_minutes": s.duration_minutes,
                     "image": _abs(request, s.image),
@@ -204,6 +214,9 @@ def public_appointment_payload(request, appt: Appointment, token: str | None = N
         "can_reschedule": can_change and cfg.allow_customer_reschedule,
         "change_deadline": deadline.astimezone(tz).isoformat(),
     }
+    review = getattr(appt, "review", None) if hasattr(appt, "review") else None
+    data["review"] = {"rating": review.rating, "comment": review.comment} if review else None
+    data["can_review"] = appt.status == S.COMPLETED and review is None
     if token:
         data["token"] = token
     return data

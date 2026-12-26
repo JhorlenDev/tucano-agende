@@ -33,7 +33,7 @@ class TenantSerializer(ClearableImagesMixin, serializers.ModelSerializer):
         model = Tenant
         fields = [
             "id", "name", "slug", "segment", "segment_label", "operation_mode", "description", "logo", "cover",
-            "primary_color", "phone", "whatsapp", "email", "instagram", "address_line", "address_city",
+            "primary_color", "phone", "whatsapp", "email", "instagram", "facebook", "tiktok", "website", "address_line", "address_city",
             "address_state", "address_zip", "timezone", "public_page_enabled", "onboarding_completed", "public_url",
         ]
         read_only_fields = ["id", "onboarding_completed", "public_url"]

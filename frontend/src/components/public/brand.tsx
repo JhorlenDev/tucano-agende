@@ -1,11 +1,12 @@
 "use client";
 
-import { MapPin, Phone } from "lucide-react";
+import { Globe, MapPin, MessageCircle, Star } from "lucide-react";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
-import { initials, whatsappLink } from "@/lib/format";
+import { initials, isoDate, weekdayOf, whatsappLink } from "@/lib/format";
 
+import { FacebookIcon, InstagramIcon, TikTokIcon } from "./social-icons";
 import type { PublicTenant } from "./types";
 
 function readableOn(hex: string): string {
@@ -32,38 +33,115 @@ export function BrandScope({ color, children, className }: { color?: string; chi
   return <div style={style} className={className}>{children}</div>;
 }
 
-export function TenantHeader({ tenant, compact }: { tenant: PublicTenant; compact?: boolean }) {
+/** Situação de agora, no fuso do estabelecimento (0 = segunda no expediente). */
+function openStatus(tenant: PublicTenant): { open: boolean; label: string } {
+  const now = new Date();
+  const wd = weekdayOf(isoDate(now, tenant.timezone));
+  const hhmm = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tenant.timezone }).format(now);
+  const today = tenant.business_hours.filter((h) => h.weekday === wd).sort((a, b) => a.start_time.localeCompare(b.start_time));
+  if (!today.length) return { open: false, label: "Fechado hoje" };
+  const current = today.find((h) => h.start_time.slice(0, 5) <= hhmm && hhmm < h.end_time.slice(0, 5));
+  if (current) return { open: true, label: `Aberto agora · até ${current.end_time.slice(0, 5)}` };
+  const later = today.find((h) => h.start_time.slice(0, 5) > hhmm);
+  if (later) return { open: false, label: `Abre hoje às ${later.start_time.slice(0, 5)}` };
+  return { open: false, label: "Fechado agora" };
+}
+
+export function Stars({ value, className }: { value: number; className?: string }) {
   return (
-    <header className="relative">
-      {!compact && tenant.cover && (
-        <div className="h-32 w-full overflow-hidden sm:h-44">
-          <img src={tenant.cover} alt="" className="size-full object-cover" />
-        </div>
-      )}
-      <div className={cn("mx-auto flex max-w-2xl items-center gap-3 px-4", compact ? "py-3" : tenant.cover ? "-mt-7 items-end" : "pt-6")}>
-        <div className={cn("grid shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-primary-foreground", compact ? "size-10" : "size-14", tenant.cover && !compact && "ring-4 ring-background")}>
-          {tenant.logo ? <img src={tenant.logo} alt={`Logo ${tenant.name}`} className="size-full object-cover" /> : <span aria-hidden className={cn("font-semibold", compact ? "text-sm" : "text-base")}>{initials(tenant.name)}</span>}
-        </div>
-        <div className="min-w-0 pb-0.5">
-          <h1 className="truncate text-[17px] font-semibold leading-tight">
-            <Link href={`/agendar/${tenant.slug}`}>{tenant.name}</Link>
-          </h1>
-          <p className="truncate text-[12px] text-muted-foreground">{tenant.segment}</p>
-        </div>
-      </div>
-      {!compact && (
-        <div className="mx-auto mt-3 max-w-2xl space-y-1.5 px-4 text-[13px] text-muted-foreground">
-          {tenant.description && <p className="text-foreground/80">{tenant.description}</p>}
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {tenant.address && <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{tenant.address}</span>}
-            {(tenant.whatsapp || tenant.phone) && (
-              <a href={whatsappLink(tenant.whatsapp || tenant.phone)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-primary">
-                <Phone className="size-3.5" />WhatsApp
-              </a>
-            )}
+    <span className={cn("inline-flex items-center gap-0.5", className)} aria-label={`${value.toLocaleString("pt-BR")} de 5 estrelas`} role="img">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Star key={i} aria-hidden className={cn("size-3.5", i <= Math.round(value) ? "fill-beak text-beak" : "fill-muted text-muted-foreground/30")} />
+      ))}
+    </span>
+  );
+}
+
+function SocialButton({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" aria-label={label} title={label}
+      className="grid size-7 place-items-center rounded-full bg-muted text-foreground/70 transition-colors hover:bg-primary-soft hover:text-primary [&_svg]:size-3.5">
+      {children}
+    </a>
+  );
+}
+
+export function TenantHeader({ tenant, compact, onRatingClick }: { tenant: PublicTenant; compact?: boolean; onRatingClick?: () => void }) {
+  const logo = (size: string, text: string) => (
+    <div className={cn("grid shrink-0 place-items-center overflow-hidden bg-primary text-primary-foreground", size)}>
+      {tenant.logo ? <img src={tenant.logo} alt={`Logo ${tenant.name}`} className="size-full object-cover" /> : <span aria-hidden className={cn("font-heading font-bold", text)}>{initials(tenant.name)}</span>}
+    </div>
+  );
+
+  if (compact) {
+    return (
+      <header className="sticky top-0 z-20 border-b border-foreground/5 bg-background/80 backdrop-blur-xl backdrop-saturate-150">
+        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-2.5">
+          {logo("size-9 rounded-full", "text-[13px]")}
+          <div className="min-w-0">
+            <p className="truncate font-heading text-[15px] leading-tight font-bold"><Link href={`/agendar/${tenant.slug}`}>{tenant.name}</Link></p>
+            <p className="truncate text-[11.5px] text-muted-foreground">{tenant.segment}</p>
           </div>
         </div>
-      )}
+      </header>
+    );
+  }
+
+  const status = openStatus(tenant);
+  const insta = tenant.instagram?.replace(/^@/, "").trim();
+  const tiktok = tenant.tiktok?.replace(/^@/, "").trim();
+  const fb = tenant.facebook?.trim();
+  const phone = tenant.whatsapp || tenant.phone;
+  const hasSocial = !!(phone || insta || fb || tiktok || tenant.website);
+  return (
+    <header>
+      <div className="mx-auto max-w-2xl px-4 pt-4 sm:pt-6">
+        <div className="surface p-4 sm:p-5">
+          <div className="flex items-center gap-4">
+            {logo("size-[76px] rounded-full shadow-md ring-4 ring-primary-soft", "text-xl")}
+            <div className="min-w-0 flex-1">
+              <h1 className="font-heading text-[22px] leading-tight font-extrabold tracking-[-0.01em] sm:text-[24px]">
+                <Link href={`/agendar/${tenant.slug}`}>{tenant.name}</Link>
+              </h1>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+                <span>{tenant.segment}</span>
+                {tenant.rating.count > 0 && tenant.rating.average !== null && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <button type="button" onClick={onRatingClick} className="inline-flex items-center gap-1 font-semibold text-foreground hover:underline">
+                      <Star aria-hidden className="size-3.5 fill-beak text-beak" />
+                      {tenant.rating.average.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}
+                      <span className="font-normal text-muted-foreground">({tenant.rating.count})</span>
+                    </button>
+                  </>
+                )}
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                <p className={cn("inline-flex items-center gap-1.5 text-[12.5px] font-medium", status.open ? "text-primary" : "text-muted-foreground")}>
+                  <span className={cn("size-1.5 rounded-full", status.open ? "bg-primary" : "bg-muted-foreground/50")} />
+                  {status.label}
+                </p>
+                {hasSocial && (
+                  <div className="ml-auto flex gap-1">
+                    {phone && <SocialButton href={whatsappLink(phone)} label="WhatsApp"><MessageCircle /></SocialButton>}
+                    {insta && <SocialButton href={`https://instagram.com/${encodeURIComponent(insta)}`} label="Instagram"><InstagramIcon /></SocialButton>}
+                    {fb && <SocialButton href={fb.startsWith("http") ? fb : `https://facebook.com/${encodeURIComponent(fb)}`} label="Facebook"><FacebookIcon /></SocialButton>}
+                    {tiktok && <SocialButton href={`https://www.tiktok.com/@${encodeURIComponent(tiktok)}`} label="TikTok"><TikTokIcon /></SocialButton>}
+                    {tenant.website && <SocialButton href={tenant.website} label="Site"><Globe /></SocialButton>}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {tenant.address && (
+            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(tenant.address)}`} target="_blank" rel="noreferrer"
+              className="mt-3.5 flex min-w-0 items-center gap-1.5 border-t border-foreground/5 pt-3 text-[13px] text-muted-foreground hover:text-primary">
+              <MapPin className="size-4 shrink-0 text-primary" /><span className="truncate">{tenant.address}</span>
+            </a>
+          )}
+        </div>
+      </div>
     </header>
   );
 }

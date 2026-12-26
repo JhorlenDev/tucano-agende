@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, CalendarX2, MessageCircle, RefreshCw } from "lucide-react";
+import { CalendarPlus, CalendarX2, MessageCircle, RefreshCw, Star } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -103,7 +103,7 @@ function Manage({ tenant, code }: { tenant: PublicTenant; code: string }) {
 
   return (
     <main className="mx-auto max-w-2xl px-4 pt-2">
-      <div className="rounded-2xl border bg-card p-4">
+      <div className="surface p-4">
         <div className="flex items-start justify-between gap-2">
           <div>
             <p className="text-[12px] text-muted-foreground">Agendamento <span className="font-mono">{a.code}</span></p>
@@ -113,7 +113,7 @@ function Manage({ tenant, code }: { tenant: PublicTenant; code: string }) {
           <span className={cn("rounded-md px-2 py-1 text-[12px] font-medium", STATUS_CLS[a.status])} data-testid="appt-status">{a.status_label}</span>
         </div>
       </div>
-      <dl className="mt-3 divide-y rounded-2xl border bg-card text-[13.5px]">
+      <dl className="mt-3 divide-y overflow-hidden surface text-[13.5px]">
         <Row label="Profissional">{a.professional}</Row>
         <Row label="Serviços">{a.services.map((s) => s.name).join(", ")}</Row>
         <Row label="Total"><span className="font-semibold tabular">{money(a.total)}</span></Row>
@@ -140,11 +140,68 @@ function Manage({ tenant, code }: { tenant: PublicTenant; code: string }) {
           Fale com o estabelecimento.
         </p>
       )}
+      {(a.can_review || a.review) && (
+        <ReviewBox slug={slug} code={a.code} creds={creds} review={a.review} professional={a.professional}
+          onDone={(review) => setData({ ...a, review, can_review: false })} />
+      )}
       <p className="mt-5 text-center text-[13px]"><Link className="text-primary hover:underline" href={`/agendar/${slug}`}>Fazer um novo agendamento</Link></p>
 
       <CancelDialog open={cancelOpen} onOpenChange={setCancelOpen} slug={slug} code={a.code} creds={creds} onDone={setData} />
       {reschedOpen && <RescheduleDialog open onOpenChange={setReschedOpen} tenant={tenant} appt={a} creds={creds} onDone={setData} />}
     </main>
+  );
+}
+
+function ReviewBox({ slug, code, creds, review, professional, onDone }: {
+  slug: string; code: string; creds: Creds; review: PublicAppointment["review"]; professional: string;
+  onDone: (r: NonNullable<PublicAppointment["review"]>) => void;
+}) {
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (review) {
+    return (
+      <div className="surface mt-4 p-4 text-center">
+        <p className="text-[13px] text-muted-foreground">Sua avaliação</p>
+        <p className="mt-1 flex justify-center gap-1" aria-label={`${review.rating} de 5 estrelas`}>
+          {[1, 2, 3, 4, 5].map((i) => <Star key={i} aria-hidden className={cn("size-6", i <= review.rating ? "fill-beak text-beak" : "text-muted-foreground/30")} />)}
+        </p>
+        {review.comment && <p className="mt-2 text-[13.5px] text-foreground/80">“{review.comment}”</p>}
+        <p className="mt-2 text-[12px] text-muted-foreground">Obrigado pelo retorno!</p>
+      </div>
+    );
+  }
+  const labels = ["", "Ruim", "Regular", "Bom", "Muito bom", "Excelente"];
+  const submit = async () => {
+    setBusy(true);
+    try {
+      const r = await api<NonNullable<PublicAppointment["review"]>>(`/public/${slug}/appointments/${code}/review/`, { body: { ...creds, rating, comment } });
+      toast.success("Avaliação enviada. Obrigado!");
+      onDone(r);
+    } catch (err) { toast.error(errorMessage(err)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="surface mt-4 p-5">
+      <p className="text-center font-heading text-[17px] font-bold">Como foi seu atendimento?</p>
+      <p className="mt-0.5 text-center text-[13px] text-muted-foreground">com {professional}</p>
+      <div className="mt-3 flex justify-center gap-1" role="radiogroup" aria-label="Nota" onMouseLeave={() => setHover(0)}>
+        {[1, 2, 3, 4, 5].map((i) => (
+          <button key={i} type="button" role="radio" aria-checked={rating === i} aria-label={`${i} ${i === 1 ? "estrela" : "estrelas"}`}
+            onClick={() => setRating(i)} onMouseEnter={() => setHover(i)} className="grid size-11 place-items-center rounded-full transition-transform active:scale-90">
+            <Star aria-hidden className={cn("size-8 transition-colors", i <= (hover || rating) ? "fill-beak text-beak" : "text-muted-foreground/30")} />
+          </button>
+        ))}
+      </div>
+      <p className="h-5 text-center text-[12.5px] font-medium text-beak-foreground">{labels[hover || rating]}</p>
+      {rating > 0 && (
+        <div className="mt-2 grid gap-2">
+          <Textarea rows={3} maxLength={600} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Conte como foi (opcional)" aria-label="Comentário" />
+          <p className="text-[11.5px] text-muted-foreground">Sua avaliação aparece na página com seu primeiro nome e a inicial do sobrenome.</p>
+          <Button size="lg" disabled={busy} onClick={submit}>{busy && <Spinner />} Enviar avaliação</Button>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -9,7 +9,7 @@ from .models import Service, ServiceCategory
 class ServiceCategorySerializer(TenantModelSerializer):
     class Meta:
         model = ServiceCategory
-        fields = ["id", "name", "sort_order"]
+        fields = ["id", "name", "icon", "sort_order"]
 
     def validate_name(self, value):
         qs = ServiceCategory.objects.filter(tenant=self.context["tenant"], name__iexact=value.strip())

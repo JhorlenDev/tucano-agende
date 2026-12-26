@@ -25,6 +25,7 @@ from apps.professionals.models import Professional
 from apps.scheduling import engine
 from apps.scheduling.models import TimeOff, WorkingHours
 from apps.services.models import Service, ServiceCategory
+from apps.showcase.models import Review
 from apps.subscriptions.models import Plan, Subscription
 from apps.tenants.models import BookingSettings, BusinessHours, Membership, Role, Tenant
 
@@ -33,6 +34,17 @@ ADMIN_EMAIL = "admin@tucanoagende.dev"
 
 FIRST = ["Ana", "Bruno", "Carla", "Diego", "Eduarda", "Felipe", "Gabriela", "Henrique", "Isabela", "João Pedro",
          "Larissa", "Marcos", "Natália", "Otávio", "Patrícia", "Rafael", "Sabrina", "Thiago", "Vanessa", "Yuri"]
+CATEGORY_ICON = {"Cabelo": "scissors", "Kids": "baby", "Mãos": "hand", "Pés": "footprints", "Coloração": "palette", "Tratamentos": "droplets"}
+REVIEW_COMMENTS = [
+    "Atendimento impecável, saí muito satisfeito(a)!",
+    "Pontual e caprichoso. Já marquei o próximo.",
+    "Ambiente agradável e equipe muito atenciosa.",
+    "Gostei bastante do resultado.",
+    "Ótimo, só demorou um pouco para começar.",
+    "",
+    "Recomendo! Profissional muito cuidadoso.",
+    "Preço justo e serviço de qualidade.",
+]
 LAST = ["Silva", "Souza", "Oliveira", "Santos", "Lima", "Costa", "Pereira", "Almeida", "Ferreira", "Rodrigues"]
 
 TENANTS = [
@@ -42,7 +54,8 @@ TENANTS = [
         "description": "Cortes clássicos e modernos no coração da Augusta. Café e cerveja gelada por conta da casa.",
         "owner": ("João Batista", "joao@barbearia.demo"), "owner_is_professional": True,
         "hours": [(d, time(9), time(19)) for d in range(0, 5)] + [(5, time(8), time(16))],
-        "categories": {"Cabelo": ["Corte masculino", "Corte infantil", "Corte degradê"]},
+        "categories": {"Cabelo": ["Corte masculino", "Corte degradê"], "Kids": ["Corte infantil"]},
+        "social": {"instagram": "barbeariajoao_demo"},
         "services": [("Corte masculino", "45.00", 30, 0), ("Corte infantil", "35.00", 30, 0), ("Corte degradê", "55.00", 40, 5)],
         "pros": [("Pedro Henrique", "pedro@barbearia.demo", "Degradê e navalhado", "percent", "40")],
         "staff": [],
@@ -53,18 +66,20 @@ TENANTS = [
         "description": "Nail design com atendimento individual e hora marcada.",
         "owner": ("Isabella Martins", "bella@studiobella.demo"), "owner_is_professional": True,
         "hours": [(d, time(10), time(19)) for d in range(1, 6)],
-        "categories": {"Unhas": ["Manicure", "Pedicure", "Alongamento em gel"]},
+        "categories": {"Mãos": ["Manicure", "Alongamento em gel"], "Pés": ["Pedicure"]},
+        "social": {"instagram": "studiobella_demo", "tiktok": "studiobella_demo"},
         "services": [("Manicure", "40.00", 45, 0), ("Pedicure", "45.00", 50, 0), ("Alongamento em gel", "150.00", 120, 10)],
         "pros": [],
         "staff": [],
     },
     {
         "slug": "salao-ana", "name": "Salão da Ana", "segment": "salon", "mode": "team", "plan": "empresarial",
-        "color": "#7c3aed", "phone": "31940003003", "city": "Belo Horizonte", "state": "MG", "address": "Av. Getúlio Vargas, 850",
+        "color": "#d63f7a", "phone": "31940003003", "city": "Belo Horizonte", "state": "MG", "address": "Av. Getúlio Vargas, 850",
         "description": "Cabelo, cor e tratamentos com uma equipe apaixonada pelo que faz.",
         "owner": ("Ana Paula Rocha", "ana@salaoana.demo"), "owner_is_professional": False,
-        "hours": [(d, time(9), time(12)) for d in range(1, 6)] + [(d, time(13), time(19)) for d in range(1, 6)] + [(5, time(9), time(17))],
-        "categories": {"Cabelo": ["Corte feminino", "Escova", "Tintura"], "Tratamentos": ["Hidratação"]},
+        "hours": [(d, time(9), time(12)) for d in range(0, 5)] + [(d, time(13), time(19)) for d in range(0, 5)] + [(5, time(9), time(17))],
+        "categories": {"Cabelo": ["Corte feminino", "Escova"], "Coloração": ["Tintura"], "Tratamentos": ["Hidratação"]},
+        "social": {"instagram": "salaodaana_demo", "facebook": "salaodaana.demo"},
         "services": [("Corte feminino", "80.00", 60, 0), ("Escova", "60.00", 45, 0), ("Hidratação", "90.00", 60, 0), ("Tintura", "180.00", 120, 15)],
         "pros": [
             ("Carla Mendes", "carla@salaoana.demo", "Cortes e escova", "percent", "45"),
@@ -127,7 +142,7 @@ class Command(BaseCommand):
             name=spec["name"], slug=spec["slug"], segment=spec["segment"], operation_mode=spec["mode"],
             primary_color=spec["color"], phone=spec["phone"], whatsapp=spec["phone"], address_line=spec["address"],
             address_city=spec["city"], address_state=spec["state"], description=spec["description"],
-            onboarding_completed=True,
+            onboarding_completed=True, **spec.get("social", {}),
         )
         BookingSettings.objects.create(tenant=t, slot_interval_minutes=15 if spec["segment"] == "barbershop" else 30,
                                        min_advance_minutes=30, max_days_ahead=45)
@@ -160,7 +175,7 @@ class Command(BaseCommand):
 
         cats = {}
         for cat_name, names in spec["categories"].items():
-            cat = ServiceCategory.objects.create(tenant=t, name=cat_name)
+            cat = ServiceCategory.objects.create(tenant=t, name=cat_name, icon=CATEGORY_ICON.get(cat_name, ""))
             for n in names:
                 cats[n] = cat
         services = []
@@ -176,7 +191,7 @@ class Command(BaseCommand):
             else:
                 s.professionals.set(pros)
         if spec["slug"] == "salao-ana":  # Juliana trabalha só à tarde
-            for wd in range(1, 6):
+            for wd in range(0, 5):
                 WorkingHours.objects.create(tenant=t, professional=pros[2], weekday=wd, start_time=time(13), end_time=time(19))
         # férias de exemplo
         TimeOff.objects.create(tenant=t, professional=pros[-1], kind=TimeOff.Kind.BLOCK,
@@ -188,11 +203,22 @@ class Command(BaseCommand):
             customers.append(Customer.objects.create(tenant=t, name=name, phone=f"119{70000000 + i * 1111 + len(t.slug) * 13:08d}"))
 
         self._appointments(t, pros, services, customers, owner)
+        self._reviews(t)
         Expense.objects.create(tenant=t, description="Aluguel", category="rent", amount=Decimal("1800.00"),
                                date=timezone.localdate().replace(day=5), created_by=owner)
         Expense.objects.create(tenant=t, description="Produtos", category="supplies", amount=Decimal("320.50"),
                                date=timezone.localdate() - timedelta(days=6), created_by=owner)
         self.stdout.write(self.style.SUCCESS(f"✓ {t.name} → /agendar/{t.slug}"))
+
+    def _reviews(self, t):
+        """Avaliações fictícias de demonstração em parte dos atendimentos já finalizados."""
+        done = list(Appointment.objects.filter(tenant=t, status=S.COMPLETED).order_by("-start_at")[:40])
+        for i, appt in enumerate(random.sample(done, k=min(len(done), 14))):
+            r = Review.objects.create(
+                tenant=t, appointment=appt, rating=random.choice([5, 5, 5, 5, 4, 4, 3]),
+                comment=REVIEW_COMMENTS[i % len(REVIEW_COMMENTS)],
+            )
+            Review.objects.filter(pk=r.pk).update(created_at=appt.end_at + timedelta(hours=random.randint(1, 30)))
 
     def _appointments(self, t, pros, services, customers, owner):
         tz = engine.tenant_tz(t)

@@ -11,6 +11,7 @@ from apps.customers.views import CustomerViewSet
 from apps.professionals.views import ProfessionalViewSet
 from apps.scheduling.views import HolidayViewSet, PanelAvailabilityView, TimeOffViewSet, WorkingHoursView
 from apps.services.views import ServiceCategoryViewSet, ServiceViewSet
+from apps.showcase.urls import public_urlpatterns as showcase_public_urlpatterns
 
 admin.site.site_header = "Tucano Agende — Administração técnica"
 admin.site.site_title = "Tucano Agende"
@@ -27,6 +28,7 @@ api_v1 = [
     path("health/", HealthView.as_view()),
     path("auth/", include("apps.accounts.urls")),
     path("public/", include(public_urlpatterns)),
+    path("public/", include(showcase_public_urlpatterns)),
     path("platform/", include("apps.backoffice.urls")),
     path("availability/", PanelAvailabilityView.as_view()),
     path("availability/working-hours/<uuid:professional_id>/", WorkingHoursView.as_view()),
@@ -37,6 +39,7 @@ api_v1 = [
     path("", include("apps.subscriptions.urls")),
     path("", include("apps.notifications.urls")),
     path("", include("apps.audit.urls")),
+    path("", include("apps.showcase.urls")),
     path("", include(router.urls)),
 ]
 

@@ -15,6 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PortfolioManager, ReviewsManager } from "@/components/settings/showcase-manager";
 import { Textarea } from "@/components/ui/textarea";
 import { SESSION_KEY, useTenantSession } from "@/hooks/use-session";
 import { api, ApiError, download, errorMessage, type Paginated } from "@/lib/api";
@@ -65,7 +66,6 @@ function BusinessTab() {
         <Field label="Telefone" htmlFor="t-phone"><Input id="t-phone" value={phoneMask(f.phone)} onChange={(e) => set({ phone: phoneMask(e.target.value) })} /></Field>
         <Field label="WhatsApp" htmlFor="t-wa"><Input id="t-wa" value={phoneMask(f.whatsapp)} onChange={(e) => set({ whatsapp: phoneMask(e.target.value) })} /></Field>
         <Field label="E-mail" htmlFor="t-email" error={errors.email}><Input id="t-email" type="email" value={f.email} onChange={(e) => set({ email: e.target.value })} /></Field>
-        <Field label="Instagram" htmlFor="t-ig"><Input id="t-ig" value={f.instagram} placeholder="@seunegocio" onChange={(e) => set({ instagram: e.target.value })} /></Field>
         <Field label="Endereço" htmlFor="t-addr" className="sm:col-span-2"><Input id="t-addr" value={f.address_line} onChange={(e) => set({ address_line: e.target.value })} /></Field>
         <div className="grid grid-cols-[1fr_64px_100px] gap-2 sm:col-span-2">
           <Field label="Cidade" htmlFor="t-city"><Input id="t-city" value={f.address_city} onChange={(e) => set({ address_city: e.target.value })} /></Field>
@@ -75,7 +75,7 @@ function BusinessTab() {
         <Field label="Fuso horário" error={errors.timezone}><NativeSelect value={f.timezone} onChange={(e) => set({ timezone: e.target.value })}>{TIMEZONES.map((t) => <option key={t} value={t}>{t.replace("America/", "").replace("_", " ")}</option>)}</NativeSelect></Field>
       </div>
       <div className="mt-4 flex justify-end">
-        <Button disabled={busy} onClick={() => save(["name", "segment", "phone", "whatsapp", "email", "instagram", "address_line", "address_city", "address_state", "address_zip", "timezone"])}>{busy && <Spinner />} Salvar</Button>
+        <Button disabled={busy} onClick={() => save(["name", "segment", "phone", "whatsapp", "email", "address_line", "address_city", "address_state", "address_zip", "timezone"])}>{busy && <Spinner />} Salvar</Button>
       </div>
     </Section>
   );
@@ -85,39 +85,52 @@ function PublicPageTab() {
   const { feature } = useTenantSession();
   const { f, setF, errors, busy, save } = useTenantForm();
   const [logo, setLogo] = useState<File | "remove" | null>(null);
-  const [cover, setCover] = useState<File | "remove" | null>(null);
   const branding = feature("custom_branding");
   const set = (p: Partial<Tenant>) => setF({ ...f, ...p });
-  const fields: (keyof Tenant)[] = ["slug", "description", "public_page_enabled", ...(branding ? (["primary_color"] as (keyof Tenant)[]) : [])];
+  const { readOnly } = useTenantSession();
+  const fields: (keyof Tenant)[] = ["slug", "description", "public_page_enabled", "instagram", "facebook", "tiktok", "website",
+    ...(branding ? (["primary_color"] as (keyof Tenant)[]) : [])];
   return (
+    <div className="grid gap-3">
     <Section title="Página pública" description="A página exclusiva onde seus clientes agendam." actions={
       <Button variant="outline" size="sm" render={<a href={f.public_url} target="_blank" rel="noreferrer" />}><ExternalLink /> Abrir</Button>
     }>
       <div className="grid gap-4">
         <Field label="Endereço da página" htmlFor="t-slug" error={errors.slug} hint="Mudar o link invalida o endereço antigo já compartilhado.">
-          <div className="flex items-center rounded-lg border focus-within:ring-3 focus-within:ring-ring/50">
-            <span className="pl-2.5 text-[12px] text-muted-foreground">/agendar/</span>
-            <input id="t-slug" className="h-8 min-w-0 flex-1 bg-transparent pr-2 text-sm outline-none" value={f.slug} onChange={(e) => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} />
+          <div className="flex items-center rounded-xl border border-input bg-card focus-within:ring-3 focus-within:ring-ring/50">
+            <span className="pl-3 text-[12px] text-muted-foreground">/agendar/</span>
+            <input id="t-slug" className="h-9 min-w-0 flex-1 bg-transparent pr-2 text-sm outline-none" value={f.slug} onChange={(e) => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} />
           </div>
         </Field>
         <Field label="Descrição" htmlFor="t-desc"><Textarea id="t-desc" rows={3} maxLength={600} value={f.description} onChange={(e) => set({ description: e.target.value })} /></Field>
         <ImageInput value={f.logo} onChange={setLogo} label="Logotipo" round />
         <div className={branding ? "" : "pointer-events-none opacity-50"}>
-          <ImageInput value={f.cover} onChange={setCover} label="Imagem de capa" />
-          <Field label="Cor principal" htmlFor="t-color" className="mt-3 max-w-xs">
+          <Field label="Cor principal" htmlFor="t-color" className="max-w-xs">
             <div className="flex items-center gap-2">
               <input id="t-color" type="color" value={f.primary_color} onChange={(e) => set({ primary_color: e.target.value })} className="h-8 w-12 rounded border" />
               <Input value={f.primary_color} onChange={(e) => set({ primary_color: e.target.value })} className="w-28 font-mono" />
             </div>
           </Field>
         </div>
-        {!branding && <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><Lock className="size-3.5" /> Capa e cores personalizadas a partir do plano Profissional.</p>}
-        <label className="flex items-center justify-between rounded-lg border px-3 py-2 text-[13px]">Página pública ativa <Switch checked={f.public_page_enabled} onCheckedChange={(v) => set({ public_page_enabled: v })} /></label>
+        {!branding && <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><Lock className="size-3.5" /> Cor personalizada a partir do plano Profissional.</p>}
+        <div>
+          <p className="mb-2 text-[13px] font-medium">Redes sociais</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Instagram" htmlFor="t-ig" error={errors.instagram}><Input id="t-ig" value={f.instagram} placeholder="@seunegocio" onChange={(e) => set({ instagram: e.target.value })} /></Field>
+            <Field label="TikTok" htmlFor="t-tt" error={errors.tiktok}><Input id="t-tt" value={f.tiktok} placeholder="@seunegocio" onChange={(e) => set({ tiktok: e.target.value })} /></Field>
+            <Field label="Facebook" htmlFor="t-fb" error={errors.facebook}><Input id="t-fb" value={f.facebook} placeholder="nome da página ou link" onChange={(e) => set({ facebook: e.target.value })} /></Field>
+            <Field label="Site" htmlFor="t-site" error={errors.website}><Input id="t-site" type="url" value={f.website} placeholder="https://" onChange={(e) => set({ website: e.target.value })} /></Field>
+          </div>
+        </div>
+        <label className="flex items-center justify-between rounded-xl border px-3 py-2 text-[13px]">Página pública ativa <Switch checked={f.public_page_enabled} onCheckedChange={(v) => set({ public_page_enabled: v })} /></label>
         <div className="flex justify-end">
-          <Button disabled={busy} onClick={() => save(fields, { logo, ...(branding ? { cover } : {}) })}>{busy && <Spinner />} Salvar</Button>
+          <Button disabled={busy} onClick={() => save(fields, { logo })}>{busy && <Spinner />} Salvar</Button>
         </div>
       </div>
     </Section>
+    <PortfolioManager readOnly={readOnly} />
+    <ReviewsManager readOnly={readOnly} />
+    </div>
   );
 }
 
