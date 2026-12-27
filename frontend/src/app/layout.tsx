@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
 import { Providers } from "@/components/providers";
+import { KeyboardWatcher } from "@/components/shared/keyboard-watcher";
 
 import "./globals.css";
 
@@ -21,6 +22,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // Android: o teclado encolhe a área da página (barras fixas e gavetas ficam acima dele).
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -28,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="pt-BR" className={`${inter.variable} ${display.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full bg-background">
         <Providers>{children}</Providers>
+        <KeyboardWatcher />
       </body>
     </html>
   );

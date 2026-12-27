@@ -161,7 +161,7 @@ export function PublicFooter() {
   return (
     <>
       <div aria-hidden className="h-14" />
-      <footer className="fixed inset-x-0 bottom-0 z-10 border-t border-foreground/5 bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
+      <footer className="hide-on-kb fixed inset-x-0 bottom-0 z-10 border-t border-foreground/5 bg-background/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex h-9 max-w-2xl items-center justify-center gap-1 px-4 text-[11px] text-muted-foreground">
           Agendamento online por
           <Link href="/" className="inline-flex items-center gap-1 font-medium hover:text-foreground">

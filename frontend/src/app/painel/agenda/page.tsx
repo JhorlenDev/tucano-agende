@@ -146,7 +146,7 @@ function AgendaContent() {
           <Button variant="outline" size="sm" onClick={() => setDate(today)} disabled={date === today}>Hoje</Button>
           <Button variant="outline" size="icon-sm" onClick={() => step(1)} aria-label="Próximo"><ChevronRight /></Button>
           <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Escolher data"
-            className="h-7 rounded-lg border px-2 text-[12.5px]" />
+            className="h-7 rounded-lg border px-2 text-base md:text-[12.5px]" />
         </div>
         <Button variant="ghost" size="sm" className="md:hidden" onClick={() => setShowFilters((s) => !s)} aria-expanded={showFilters}><Filter /> Filtros</Button>
         <div className={cn("w-full gap-2 md:ml-auto md:flex md:w-auto", showFilters ? "grid grid-cols-2" : "hidden")}>

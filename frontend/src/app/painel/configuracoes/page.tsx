@@ -100,7 +100,7 @@ function PublicPageTab() {
         <Field label="Endereço da página" htmlFor="t-slug" error={errors.slug} hint="Mudar o link invalida o endereço antigo já compartilhado.">
           <div className="flex items-center rounded-xl border border-input bg-card focus-within:ring-3 focus-within:ring-ring/50">
             <span className="pl-3 text-[12px] text-muted-foreground">/agendar/</span>
-            <input id="t-slug" className="h-9 min-w-0 flex-1 bg-transparent pr-2 text-sm outline-none" value={f.slug} onChange={(e) => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} />
+            <input id="t-slug" className="h-9 min-w-0 flex-1 bg-transparent pr-2 text-base outline-none md:text-sm" value={f.slug} onChange={(e) => set({ slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })} />
           </div>
         </Field>
         <Field label="Descrição" htmlFor="t-desc"><Textarea id="t-desc" rows={3} maxLength={600} value={f.description} onChange={(e) => set({ description: e.target.value })} /></Field>

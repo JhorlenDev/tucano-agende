@@ -441,7 +441,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
 
       {/* Barra inferior fixa (polegar) */}
       {(step === "services" && tab === "services" && serviceIds.length > 0) || (step === "time" && slot) || step === "details" ? (
-        <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+2.75rem)] z-20">
+        <div className="hide-on-kb fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+2.75rem)] z-20">
           <div className="glass mx-auto flex max-w-2xl items-center gap-3 rounded-[26px] py-2.5 pr-2.5 pl-5">
             <button type="button" onClick={() => setCartOpen(true)} aria-haspopup="dialog"
               className="-my-1 -ml-2 min-w-0 flex-1 rounded-2xl px-2 py-1 text-left text-[12.5px] transition-colors hover:bg-foreground/5 active:bg-foreground/5">

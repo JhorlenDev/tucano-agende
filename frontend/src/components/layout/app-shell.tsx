@@ -132,7 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Navegação inferior mobile */}
-      <nav aria-label="Navegação" className="glass fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-40 rounded-[26px] p-1.5 md:hidden">
+      <nav aria-label="Navegação" className="hide-on-kb glass fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-40 rounded-[26px] p-1.5 md:hidden">
         <ul className="grid grid-cols-5 gap-1">
           {[...primary, MORE_ITEM].slice(0, 5).map((item) => {
             const activeItem = item === MORE_ITEM

@@ -32,9 +32,9 @@ export function PeriodPicker({ period, onChange, presets }: {
           {labels[k]}
         </button>
       ))}
-      <Input type="date" className="h-7 w-[132px] text-[12.5px]" value={period.from} max={period.to} aria-label="Data inicial" onChange={(e) => e.target.value && onChange({ ...period, from: e.target.value })} />
+      <Input type="date" className="h-7 w-[132px] text-base md:text-[12.5px]" value={period.from} max={period.to} aria-label="Data inicial" onChange={(e) => e.target.value && onChange({ ...period, from: e.target.value })} />
       <span className="text-muted-foreground">–</span>
-      <Input type="date" className="h-7 w-[132px] text-[12.5px]" value={period.to} min={period.from} aria-label="Data final" onChange={(e) => e.target.value && onChange({ ...period, to: e.target.value })} />
+      <Input type="date" className="h-7 w-[132px] text-base md:text-[12.5px]" value={period.to} min={period.from} aria-label="Data final" onChange={(e) => e.target.value && onChange({ ...period, to: e.target.value })} />
     </div>
   );
 }

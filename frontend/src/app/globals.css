@@ -209,3 +209,13 @@
   h1, h2 { font-family: var(--font-heading); }
   .font-heading, h1, h2 { word-spacing: 0.04em; }
 }
+
+/* Teclado virtual (ver KeyboardWatcher): gavetas sobem com o teclado e barras fixas saem da frente. */
+[data-slot="sheet-content"][data-side="bottom"] {
+  bottom: var(--kb-inset, 0px);
+  max-height: calc(var(--vvh, 100dvh) - 0.75rem);
+  transition-property: transform, opacity, bottom;
+}
+html[data-kb] .hide-on-kb {
+  display: none;
+}

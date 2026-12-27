@@ -314,7 +314,7 @@ export default function OnboardingPage() {
                 hint={slugStatus?.ok ? "Disponível ✓" : undefined}>
                 <div className="flex items-center rounded-lg border focus-within:ring-3 focus-within:ring-ring/50">
                   <span className="pl-2.5 text-[12px] text-muted-foreground">tucanoagende.com.br/agendar/</span>
-                  <input id="slug" className="h-8 min-w-0 flex-1 bg-transparent pr-2 text-sm outline-none" value={slug}
+                  <input id="slug" className="h-8 min-w-0 flex-1 bg-transparent pr-2 text-base outline-none md:text-sm" value={slug}
                     onChange={(e) => { setSlugTouched(true); setSlug(slugify(e.target.value)); }} />
                 </div>
               </Field>

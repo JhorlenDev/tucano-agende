@@ -31,7 +31,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, child
   }
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className={cn("max-h-[92dvh] overflow-y-auto px-5 pb-safe", className)}>
+      <SheetContent side="bottom" className={cn("max-h-[92dvh] overflow-y-auto overscroll-contain px-5 pb-safe", className)}>
         <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-foreground/15" aria-hidden />
         <SheetHeader className="px-0">
           <SheetTitle>{title}</SheetTitle>
