@@ -133,3 +133,11 @@ def test_social_links_on_public_page(owner_api, pub, ctx):
     data = pub.get(f"/api/v1/public/{ctx.tenant.slug}/").json()
     assert data["tiktok"] == "meusalao" and data["website"] == "https://meusalao.com.br"
     assert owner_api.patch("/api/v1/tenants/current/", {"website": "javascript:alert(1)"}, format="json").status_code == 400
+
+
+@pytest.mark.parametrize("color,ok", [("#ffffff", False), ("#f4c2d4", False), ("#7c3aed", True), ("#2f7d62", True)])
+def test_brand_color_must_be_readable(owner_api, color, ok):
+    r = owner_api.patch("/api/v1/tenants/current/", {"primary_color": color}, format="json")
+    assert (r.status_code == 200) is ok, r.json()
+    if not ok:
+        assert "muito clara" in str(r.json()).lower()

@@ -1,3 +1,4 @@
+import re
 from datetime import time
 from zoneinfo import available_timezones
 
@@ -9,6 +10,21 @@ from apps.core.serializers import ClearableImagesMixin, TenantModelSerializer
 
 from .models import RESERVED_SLUGS, BookingSettings, BusinessHours, Membership, Role, Segment, Tenant
 from .permissions import PERMISSIONS, effective_permissions
+
+
+def contrast_with_white(hex_color: str) -> float:
+    """Razão de contraste (WCAG) entre a cor e o branco."""
+    rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    luminance = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    return 1.05 / (luminance + 0.05)
+
+
+def validate_brand_color(value: str) -> str:
+    # A cor é usada em botões com texto branco e em textos sobre fundo branco: muito clara fica ilegível.
+    if value and re.fullmatch(r"#[0-9a-fA-F]{6}", value) and contrast_with_white(value) < 3:
+        raise serializers.ValidationError("Cor muito clara: textos e botões ficariam ilegíveis. Escolha um tom mais escuro.")
+    return value
 
 
 def validate_slug_value(value: str, instance=None) -> str:
@@ -40,6 +56,9 @@ class TenantSerializer(ClearableImagesMixin, serializers.ModelSerializer):
 
     def validate_slug(self, value):
         return validate_slug_value(value, self.instance)
+
+    def validate_primary_color(self, value):
+        return validate_brand_color(value)
 
     def validate_timezone(self, value):
         if value not in available_timezones():
@@ -159,7 +178,7 @@ class OnboardingSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=20, required=False, allow_blank=True)
     whatsapp = serializers.CharField(max_length=20, required=False, allow_blank=True)
     description = serializers.CharField(max_length=600, required=False, allow_blank=True)
-    primary_color = serializers.RegexField(r"^#[0-9a-fA-F]{6}$", required=False)
+    primary_color = serializers.RegexField(r"^#[0-9a-fA-F]{6}$", required=False, validators=[validate_brand_color])
     address_line = serializers.CharField(max_length=200, required=False, allow_blank=True)
     address_city = serializers.CharField(max_length=80, required=False, allow_blank=True)
     address_state = serializers.CharField(max_length=2, required=False, allow_blank=True)

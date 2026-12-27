@@ -74,7 +74,7 @@ TENANTS = [
     },
     {
         "slug": "salao-ana", "name": "Salão da Ana", "segment": "salon", "mode": "team", "plan": "empresarial",
-        "color": "#d63f7a", "phone": "31940003003", "city": "Belo Horizonte", "state": "MG", "address": "Av. Getúlio Vargas, 850",
+        "color": "#7c3aed", "phone": "31940003003", "city": "Belo Horizonte", "state": "MG", "address": "Av. Getúlio Vargas, 850",
         "description": "Cabelo, cor e tratamentos com uma equipe apaixonada pelo que faz.",
         "owner": ("Ana Paula Rocha", "ana@salaoana.demo"), "owner_is_professional": False,
         "hours": [(d, time(9), time(12)) for d in range(0, 5)] + [(d, time(13), time(19)) for d in range(0, 5)] + [(5, time(9), time(17))],

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, ExternalLink, KeyRound, Lock, Pencil, Plus, ShieldCheck } from "lucide-react";
+import { Check, Download, ExternalLink, KeyRound, Lock, Pencil, Plus, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PortfolioManager, ReviewsManager } from "@/components/settings/showcase-manager";
 import { Textarea } from "@/components/ui/textarea";
 import { SESSION_KEY, useTenantSession } from "@/hooks/use-session";
+import { cn } from "@/lib/utils";
 import { api, ApiError, download, errorMessage, type Paginated } from "@/lib/api";
 import { fmt, phoneMask } from "@/lib/format";
 import { useProfessionals } from "@/lib/queries";
@@ -105,12 +106,7 @@ function PublicPageTab() {
         <Field label="Descrição" htmlFor="t-desc"><Textarea id="t-desc" rows={3} maxLength={600} value={f.description} onChange={(e) => set({ description: e.target.value })} /></Field>
         <ImageInput value={f.logo} onChange={setLogo} label="Logotipo" round />
         <div className={branding ? "" : "pointer-events-none opacity-50"}>
-          <Field label="Cor principal" htmlFor="t-color" className="max-w-xs">
-            <div className="flex items-center gap-2">
-              <input id="t-color" type="color" value={f.primary_color} onChange={(e) => set({ primary_color: e.target.value })} className="h-8 w-12 rounded border" />
-              <Input value={f.primary_color} onChange={(e) => set({ primary_color: e.target.value })} className="w-28 font-mono" />
-            </div>
-          </Field>
+          <ColorPalette value={f.primary_color} onChange={(c) => set({ primary_color: c })} />
         </div>
         {!branding && <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground"><Lock className="size-3.5" /> Cor personalizada a partir do plano Profissional.</p>}
         <div>
@@ -385,6 +381,58 @@ export default function SettingsPage() {
         {team && <TabsContent value="team"><TeamTab /></TabsContent>}
         {team && <TabsContent value="data"><DataTab /></TabsContent>}
       </Tabs>
+    </div>
+  );
+}
+
+/** Paleta de tons suaves, todos com bom contraste para texto branco. */
+const BRAND_COLORS: [string, string][] = [
+  ["Verde", "#2f7d62"], ["Petróleo", "#1f6f78"], ["Azul", "#3b5b98"], ["Índigo", "#4f4aa8"], ["Violeta", "#7c3aed"],
+  ["Rosa", "#b04a78"], ["Vinho", "#8a3b57"], ["Terracota", "#b0553d"], ["Caramelo", "#9a6328"], ["Grafite", "#3f4652"],
+];
+
+/** Mesmo critério do servidor: contraste com o branco abaixo de 3:1 fica ilegível. */
+function tooLight(hex: string): boolean {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) < 3;
+}
+
+function ColorPalette({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  const current = value.toLowerCase();
+  const custom = !BRAND_COLORS.some(([, c]) => c === current);
+  return (
+    <div>
+      <p className="mb-2 text-[13px] font-medium">Cor da página</p>
+      <div role="radiogroup" aria-label="Cor da página" className="flex flex-wrap gap-2.5">
+        {BRAND_COLORS.map(([name, c]) => {
+          const on = c === current;
+          return (
+            <button key={c} type="button" role="radio" aria-checked={on} aria-label={name} title={name} onClick={() => onChange(c)}
+              style={{ backgroundColor: c }}
+              className={cn("grid size-9 place-items-center rounded-full text-white ring-offset-2 ring-offset-card transition-transform hover:scale-105", on && "ring-2 ring-foreground/70")}>
+              {on && <Check className="size-4" strokeWidth={3} />}
+            </button>
+          );
+        })}
+        <label title="Outra cor" className={cn("relative grid size-9 cursor-pointer place-items-center overflow-hidden rounded-full border border-dashed border-foreground/25 text-muted-foreground ring-offset-2 ring-offset-card hover:border-foreground/50", custom && "border-solid ring-2 ring-foreground/70")}
+          style={custom ? { backgroundColor: value } : undefined}>
+          {custom ? <Check className="size-4 text-white" strokeWidth={3} /> : <Plus className="size-4" />}
+          <input type="color" aria-label="Outra cor" value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+        </label>
+      </div>
+      {tooLight(value) ? (
+        <p role="alert" className="mt-1.5 text-[12px] text-destructive">Cor muito clara: textos e botões ficariam ilegíveis. Escolha um tom mais escuro.</p>
+      ) : (
+        <p className="mt-1.5 text-[12px] text-muted-foreground">
+          {custom ? "Cor personalizada." : BRAND_COLORS.find(([, c]) => c === current)?.[0]} Usada nos botões e destaques da sua página.
+        </p>
+      )}
     </div>
   );
 }
