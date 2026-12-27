@@ -6,13 +6,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/shared/field";
+import { SwitchGroup, SwitchRow } from "@/components/shared/settings-ui";
 import { PageHeader } from "@/components/shared/page-header";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
 import { ErrorState, ListSkeleton, Spinner } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { money } from "@/lib/format";
@@ -93,8 +93,10 @@ export default function PlansPage() {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <label className="flex items-center justify-between rounded-lg border px-3 py-2 text-[13px]">Ativo <Switch checked={form.is_active} onCheckedChange={(v) => setForm({ ...form, is_active: v })} /></label>
-              <label className="flex items-center justify-between rounded-lg border px-3 py-2 text-[13px]">Padrão no cadastro <Switch checked={form.is_default} onCheckedChange={(v) => setForm({ ...form, is_default: v })} /></label>
+              <SwitchGroup className="sm:col-span-2">
+                <SwitchRow label="Ativo" checked={form.is_active} onChange={(v) => setForm({ ...form, is_active: v })} />
+                <SwitchRow label="Padrão no cadastro" checked={form.is_default} onChange={(v) => setForm({ ...form, is_default: v })} />
+              </SwitchGroup>
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="ghost" onClick={() => setForm(null)}>Cancelar</Button>

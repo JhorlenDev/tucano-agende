@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * Linha com rolagem horizontal que indica quando há mais itens:
  * esmaece a borda e mostra uma seta do lado em que o conteúdo continua.
  */
-export function ScrollRow({ children, className, label }: { children: React.ReactNode; className?: string; label?: string }) {
+export function ScrollRow({ children, className, label, role = "group" }: { children: React.ReactNode; className?: string; label?: string; role?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
@@ -40,7 +40,7 @@ export function ScrollRow({ children, className, label }: { children: React.Reac
 
   return (
     <div className="relative min-w-0">
-      <div ref={ref} onScroll={update} role="group" aria-label={label}
+      <div ref={ref} onScroll={update} role={role} aria-label={label}
         style={{ maskImage: mask, WebkitMaskImage: mask }}
         className={cn("flex overflow-x-auto scrollbar-none", className)}>
         {children}

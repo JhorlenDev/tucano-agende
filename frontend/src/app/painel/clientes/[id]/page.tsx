@@ -12,7 +12,7 @@ import { AppointmentCard } from "@/components/agenda/appointment-card";
 import { ConfirmDialog } from "@/components/shared/confirm";
 import { CustomerFormDialog } from "@/components/shared/customer-form";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
-import { Stat, StatGrid } from "@/components/shared/stat";
+import { Chip, NameAvatar } from "@/components/shared/visual";
 import { Button } from "@/components/ui/button";
 import { useTenantSession } from "@/hooks/use-session";
 import { api, errorMessage } from "@/lib/api";
@@ -40,42 +40,53 @@ function CustomerDetail() {
   return (
     <div className="grid gap-4">
       <Link href="/painel/clientes" className="inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Clientes</Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold">{c.name}</h1>
-          <p className="text-[13px] text-muted-foreground">{phoneMask(c.phone)}{c.email && ` · ${c.email}`}{c.birthday && ` · aniversário ${dateOf(`${c.birthday}T12:00:00`)}`}</p>
+      <section className="surface p-4">
+        <div className="flex items-center gap-3.5">
+          <NameAvatar name={c.name} className="size-16 text-[20px]" />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-heading text-[21px] leading-tight font-extrabold">{c.name}</h1>
+            <p className="truncate text-[13px] text-muted-foreground">{phoneMask(c.phone)}{c.email && ` · ${c.email}`}</p>
+            {c.birthday && <p className="text-[12px] text-muted-foreground">Aniversário {dateOf(`${c.birthday}T12:00:00`).slice(0, 5)}</p>}
+          </div>
         </div>
-        <div className="flex gap-2">
-          {!c.anonymized_at && <Button variant="outline" size="sm" render={<a href={whatsappLink(c.phone)} target="_blank" rel="noreferrer" />}><MessageCircle /> WhatsApp</Button>}
-          {can("customers.manage") && !readOnly && !c.anonymized_at && <Button variant="outline" size="sm" onClick={() => setEdit(true)}><Pencil /> Editar</Button>}
-          {can("agenda.manage") && <Button size="sm" render={<Link href="/painel/agenda" />}><CalendarPlus /> Agendar</Button>}
+        <div className="mt-4 grid grid-cols-3 divide-x divide-foreground/5 rounded-2xl bg-muted/50 py-2.5 text-center">
+          <div><p className="text-[18px] font-bold tabular">{c.visits ?? 0}</p><p className="text-[11.5px] text-muted-foreground">visitas</p></div>
+          {can("finance.view") ? (
+            <div><p className="text-[18px] font-bold tabular">{money(c.total_spent ?? 0).replace(/,00$/, "")}</p><p className="text-[11.5px] text-muted-foreground">total gasto</p></div>
+          ) : (
+            <div><p className="text-[18px] font-bold tabular">{c.cancellations ?? 0}</p><p className="text-[11.5px] text-muted-foreground">cancelamentos</p></div>
+          )}
+          <div><p className="text-[18px] font-bold tabular">{c.last_visit ? dateOf(c.last_visit, tz).slice(0, 5) : "—"}</p><p className="text-[11.5px] text-muted-foreground">última visita</p></div>
         </div>
-      </div>
+        {((c.no_shows ?? 0) > 0 || (can("finance.view") && (c.cancellations ?? 0) > 0)) && (
+          <p className="mt-2.5 flex flex-wrap gap-1.5">
+            {(c.no_shows ?? 0) > 0 && <Chip tone="orange">{c.no_shows} {c.no_shows === 1 ? "ausência" : "ausências"}</Chip>}
+            {can("finance.view") && (c.cancellations ?? 0) > 0 && <Chip tone="zinc">{c.cancellations} {c.cancellations === 1 ? "cancelamento" : "cancelamentos"}</Chip>}
+          </p>
+        )}
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {!c.anonymized_at ? <Button variant="outline" render={<a href={whatsappLink(c.phone)} target="_blank" rel="noreferrer" />}><MessageCircle /> WhatsApp</Button> : <span />}
+          {can("customers.manage") && !readOnly && !c.anonymized_at ? <Button variant="outline" onClick={() => setEdit(true)}><Pencil /> Editar</Button> : <span />}
+          {can("agenda.manage") && <Button render={<Link href="/painel/agenda" />}><CalendarPlus /> Agendar</Button>}
+        </div>
+      </section>
 
-      <StatGrid className="sm:grid-cols-5">
-        <Stat label="Atendimentos" value={c.visits ?? 0} />
-        {can("finance.view") && <Stat label="Total gasto" value={money(c.total_spent ?? 0)} />}
-        <Stat label="Último" value={c.last_visit ? dateOf(c.last_visit, tz) : "—"} />
-        <Stat label="Ausências" value={c.no_shows ?? 0} tone={(c.no_shows ?? 0) > 0 ? "warning" : "muted"} />
-        <Stat label="Cancelamentos" value={c.cancellations ?? 0} tone="muted" />
-      </StatGrid>
-
-      {c.notes && <p className="rounded-xl border bg-amber-50/60 px-3 py-2 text-[13px]"><span className="font-medium">Observações: </span>{c.notes}</p>}
+      {c.notes && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-[13px] text-amber-950 ring-1 ring-amber-200/60"><span className="font-medium">Observações: </span>{c.notes}</p>}
 
       {services.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
-          {services.map(([name, n]) => <span key={name} className="rounded-full bg-muted px-2.5 py-1 text-[12px]">{name} · {n}x</span>)}
+          {services.map(([name, n]) => <Chip key={name} tone="primary">{name} · {n}x</Chip>)}
         </div>
       )}
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold">Histórico</h2>
+        <h2 className="mb-2.5 px-1 font-heading text-[17px] font-bold">Histórico</h2>
         {history.isLoading ? <ListSkeleton /> : !history.data?.length ? <EmptyState title="Sem atendimentos" /> : (
           <div className="grid gap-2">
             {history.data.map((a) => (
               <div key={a.id}>
-                <p className="mb-1 text-[11px] text-muted-foreground">{dateOf(a.start_at, tz)}</p>
-                <AppointmentCard appt={a} tz={tz} onOpen={open} onQuick={readOnly ? undefined : quick} canOperate={perms.canOperate} canPay={perms.canPay} showMoney={perms.showMoney} />
+                <p className="mb-1 px-1 text-[12px] font-medium text-muted-foreground">{dateOf(a.start_at, tz)}</p>
+                <AppointmentCard appt={a} tz={tz} showCustomer={false} onOpen={open} onQuick={readOnly ? undefined : quick} canOperate={perms.canOperate} canPay={perms.canPay} showMoney={perms.showMoney} />
               </div>
             ))}
           </div>

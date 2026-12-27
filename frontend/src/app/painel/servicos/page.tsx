@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Field, NativeSelect } from "@/components/shared/field";
 import { CATEGORY_ICONS, CategoryIcon } from "@/components/shared/category-icon";
 import { ImageInput } from "@/components/shared/image-input";
+import { SwitchGroup, SwitchRow } from "@/components/shared/settings-ui";
 import { PageHeader } from "@/components/shared/page-header";
 import { Chip } from "@/components/shared/visual";
 import { serviceIcon } from "@/components/public/service-icon";
@@ -122,8 +123,10 @@ function ServiceDialog({ open, onOpenChange, service }: { open: boolean; onOpenC
         </Field>
         <ImageInput value={service?.image ?? null} onChange={setImage} label="Imagem do serviço" />
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="flex items-center justify-between rounded-lg border px-3 py-2 text-[13px]">Ativo <Switch checked={f.is_active} onCheckedChange={(v) => set({ is_active: v })} /></label>
-          <label className="flex items-center justify-between rounded-lg border px-3 py-2 text-[13px]">Disponível online <Switch checked={f.online_booking} onCheckedChange={(v) => set({ online_booking: v })} /></label>
+          <SwitchGroup className="sm:col-span-2">
+            <SwitchRow label="Ativo" checked={f.is_active} onChange={(v) => set({ is_active: v })} />
+            <SwitchRow label="Disponível online" checked={f.online_booking} onChange={(v) => set({ online_booking: v })} />
+          </SwitchGroup>
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>

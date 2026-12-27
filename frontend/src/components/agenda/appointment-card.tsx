@@ -34,12 +34,14 @@ export function AppointmentList({ children, className }: { children: React.React
   return <div className={cn("grid gap-2", className)}>{children}</div>;
 }
 
-export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = true, canOperate = true, canPay = true, showMoney = true }: {
+export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = true, showCustomer = true, canOperate = true, canPay = true, showMoney = true }: {
   appt: Appointment;
   tz: string;
   onOpen: (a: Appointment) => void;
   onQuick?: (a: Appointment, action: QuickAction) => void;
   showProfessional?: boolean;
+  /** false: título vira o serviço (ex.: histórico dentro da ficha do cliente). */
+  showCustomer?: boolean;
   canOperate?: boolean;
   canPay?: boolean;
   showMoney?: boolean;
@@ -62,14 +64,14 @@ export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = 
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-baseline justify-between gap-2">
             <p className="flex min-w-0 items-center gap-1 text-[14.5px] font-semibold">
-              <span className="truncate">{appt.customer.name}</span>
+              <span className="truncate">{showCustomer ? appt.customer.name : appt.services.join(" + ")}</span>
               {appt.source === "online" && <Globe className="size-3 shrink-0 text-muted-foreground" aria-label="Agendado online" />}
             </p>
             {showMoney && <span className="shrink-0 text-[13.5px] font-medium tabular">{money(appt.total)}</span>}
           </div>
           <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
-            {appt.services.join(" + ")}
-            {showProfessional && <> · {appt.professional.name}</>}
+            {showCustomer ? appt.services.join(" + ") : `com ${appt.professional.name}`}
+            {showCustomer && showProfessional && <> · {appt.professional.name}</>}
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-[12px]">
             <span className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT[appt.status])} aria-hidden />

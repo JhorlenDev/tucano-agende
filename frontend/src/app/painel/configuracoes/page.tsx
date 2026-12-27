@@ -1,12 +1,14 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Download, ExternalLink, KeyRound, Lock, Pencil, Plus, ShieldCheck } from "lucide-react";
+import { Bell, CalendarClock, Check, Download, ExternalLink, Globe, KeyRound, Lock, Pencil, Plus, ShieldCheck, Store, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Field, NativeSelect } from "@/components/shared/field";
 import { ImageInput } from "@/components/shared/image-input";
+import { ChipTabs, SaveBar, SwitchGroup, SwitchRow } from "@/components/shared/settings-ui";
+import { Chip, NameAvatar } from "@/components/shared/visual";
 import { PageHeader, Section } from "@/components/shared/page-header";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
 import { ListSkeleton, Spinner } from "@/components/shared/states";
@@ -14,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PortfolioManager, ReviewsManager } from "@/components/settings/showcase-manager";
 import { Textarea } from "@/components/ui/textarea";
 import { SESSION_KEY, useTenantSession } from "@/hooks/use-session";
@@ -75,9 +76,9 @@ function BusinessTab() {
         </div>
         <Field label="Fuso horário" error={errors.timezone}><NativeSelect value={f.timezone} onChange={(e) => set({ timezone: e.target.value })}>{TIMEZONES.map((t) => <option key={t} value={t}>{t.replace("America/", "").replace("_", " ")}</option>)}</NativeSelect></Field>
       </div>
-      <div className="mt-4 flex justify-end">
+      <SaveBar>
         <Button disabled={busy} onClick={() => save(["name", "segment", "phone", "whatsapp", "email", "address_line", "address_city", "address_state", "address_zip", "timezone"])}>{busy && <Spinner />} Salvar</Button>
-      </div>
+      </SaveBar>
     </Section>
   );
 }
@@ -118,10 +119,10 @@ function PublicPageTab() {
             <Field label="Site" htmlFor="t-site" error={errors.website}><Input id="t-site" type="url" value={f.website} placeholder="https://" onChange={(e) => set({ website: e.target.value })} /></Field>
           </div>
         </div>
-        <label className="flex items-center justify-between rounded-xl border px-3 py-2 text-[13px]">Página pública ativa <Switch checked={f.public_page_enabled} onCheckedChange={(v) => set({ public_page_enabled: v })} /></label>
-        <div className="flex justify-end">
+        <SwitchGroup><SwitchRow label="Página pública ativa" hint="Desligada, ninguém consegue agendar pelo link." checked={f.public_page_enabled} onChange={(v) => set({ public_page_enabled: v })} /></SwitchGroup>
+        <SaveBar className="mt-1">
           <Button disabled={busy} onClick={() => save(fields, { logo })}>{busy && <Spinner />} Salvar</Button>
-        </div>
+        </SaveBar>
       </div>
     </Section>
     <PortfolioManager readOnly={readOnly} />
@@ -149,23 +150,24 @@ function BookingTab() {
         <Field label="Cliente pode alterar até (horas antes)" htmlFor="b-can"><Input id="b-can" type="number" min={0} value={f.cancellation_min_hours} onChange={num("cancellation_min_hours")} /></Field>
         <Field label="Aviso na página pública" htmlFor="b-notice" optional><Input id="b-notice" value={f.booking_notice} maxLength={300} onChange={(e) => set({ booking_notice: e.target.value })} /></Field>
       </div>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <p className="mt-5 mb-2 px-1 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">Pela internet</p>
+      <SwitchGroup>
         {([
-          ["allow_customer_cancel", "Cliente pode cancelar pela internet"],
-          ["allow_customer_reschedule", "Cliente pode remarcar pela internet"],
-          ["allow_any_professional", "Permitir “qualquer profissional”"],
-          ["require_manual_confirmation", "Confirmar agendamentos online manualmente"],
-        ] as [keyof BookingSettings, string][]).map(([k, l]) => (
-          <label key={k} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[13px]">{l}<Switch checked={!!f[k]} onCheckedChange={(v) => set({ [k]: v } as Partial<BookingSettings>)} /></label>
+          ["allow_customer_cancel", "Cliente pode cancelar", "Respeitando o prazo acima."],
+          ["allow_customer_reschedule", "Cliente pode remarcar", "Respeitando o prazo acima."],
+          ["allow_any_professional", "Permitir “qualquer profissional”", "O sistema escolhe quem estiver livre."],
+          ["require_manual_confirmation", "Confirmar agendamentos manualmente", "Novos agendamentos chegam como pendentes."],
+        ] as [keyof BookingSettings, string, string][]).map(([k, l, h]) => (
+          <SwitchRow key={k} label={l} hint={h} checked={!!f[k]} onChange={(v) => set({ [k]: v } as Partial<BookingSettings>)} />
         ))}
-      </div>
-      <div className="mt-4 flex justify-end">
+      </SwitchGroup>
+      <SaveBar>
         <Button disabled={busy} onClick={async () => {
           setBusy(true);
           try { await api("/tenants/current/booking-settings/", { method: "PATCH", body: f }); qc.invalidateQueries({ queryKey: ["booking-settings"] }); toast.success("Regras salvas"); }
           catch (err) { toast.error(errorMessage(err)); } finally { setBusy(false); }
         }}>{busy && <Spinner />} Salvar</Button>
-      </div>
+      </SaveBar>
     </Section>
   );
 }
@@ -191,24 +193,38 @@ function NotificationsTab() {
         </p>
       )}
       <Section title="Mensagens automáticas (WhatsApp)">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {([["enabled", "Notificações ativas"], ["send_confirmation", "Confirmação de agendamento"], ["send_cancellation", "Aviso de cancelamento"], ["send_reschedule", "Aviso de remarcação"], ["notify_professional_new_booking", "Avisar profissional sobre novo agendamento"]] as [keyof NotifSettings, string][]).map(([k, l]) => (
-            <label key={k} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-[13px]">{l}<Switch checked={!!f[k]} onCheckedChange={(v) => setF({ ...f, [k]: v })} /></label>
+        <SwitchGroup>
+          <SwitchRow label="Notificações ativas" hint="Liga ou desliga todos os envios." checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} />
+        </SwitchGroup>
+        <p className="mt-5 mb-2 px-1 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">Para o cliente</p>
+        <SwitchGroup>
+          {([["send_confirmation", "Confirmação de agendamento"], ["send_cancellation", "Aviso de cancelamento"], ["send_reschedule", "Aviso de remarcação"]] as [keyof NotifSettings, string][]).map(([k, l]) => (
+            <SwitchRow key={k} label={l} checked={!!f[k]} disabled={!f.enabled} onChange={(v) => setF({ ...f, [k]: v })} />
           ))}
+        </SwitchGroup>
+        <p className="mt-5 mb-2 px-1 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">Lembretes</p>
+        <div className="flex flex-wrap gap-2">
+          {[[2880, "2 dias antes"], [1440, "24 horas antes"], [120, "2 horas antes"], [60, "1 hora antes"]].map(([m, l]) => {
+            const on = f.reminder_offsets_minutes.includes(m as number);
+            return (
+              <button key={m} type="button" aria-pressed={on} disabled={!f.enabled} onClick={() => toggleOffset(m as number)}
+                className={cn("inline-flex h-9 items-center gap-1.5 rounded-full bg-card px-3.5 text-[13px] font-medium ring-1 ring-foreground/10 transition-colors disabled:opacity-50", on && "bg-primary-soft text-primary-soft-foreground ring-primary/30")}>
+                {on && <Check className="size-3.5" strokeWidth={3} />}{l}
+              </button>
+            );
+          })}
         </div>
-        <p className="mt-3 mb-1.5 text-[13px] font-medium">Lembretes</p>
-        <div className="flex flex-wrap gap-3">
-          {[[1440, "24 horas antes"], [120, "2 horas antes"], [60, "1 hora antes"], [2880, "2 dias antes"]].map(([m, l]) => (
-            <label key={m} className="flex items-center gap-2 text-[13px]"><Checkbox checked={f.reminder_offsets_minutes.includes(m as number)} onCheckedChange={() => toggleOffset(m as number)} /> {l}</label>
-          ))}
-        </div>
-        <div className="mt-4 flex justify-end">
+        <p className="mt-5 mb-2 px-1 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">Para a equipe</p>
+        <SwitchGroup>
+          <SwitchRow label="Avisar profissional sobre novo agendamento" checked={f.notify_professional_new_booking} disabled={!f.enabled} onChange={(v) => setF({ ...f, notify_professional_new_booking: v })} />
+        </SwitchGroup>
+        <SaveBar>
           <Button disabled={busy} onClick={async () => {
             setBusy(true);
             try { const { plan_enabled: _p, provider: _pr, ...body } = f; await api("/notifications/settings/", { method: "PATCH", body }); toast.success("Notificações salvas"); }
             catch (err) { toast.error(errorMessage(err)); } finally { setBusy(false); }
           }}>{busy && <Spinner />} Salvar</Button>
-        </div>
+        </SaveBar>
       </Section>
       <Section title="Últimos envios">
         {!list.data?.results.length ? <p className="text-[13px] text-muted-foreground">Nenhuma notificação registrada.</p> : (
@@ -246,13 +262,15 @@ function TeamTab() {
   return (
     <Section title="Equipe e acessos" actions={<Button size="sm" onClick={() => { setInvite(true); setTempPassword(null); }}><Plus /> Adicionar</Button>}>
       {team.isLoading ? <ListSkeleton rows={2} /> : (
-        <ul className="divide-y overflow-hidden surface">
+        <ul className="divide-y divide-foreground/5 overflow-hidden rounded-2xl bg-muted/40 ring-1 ring-foreground/5">
           {team.data?.results.map((m) => (
-            <li key={m.id} className="flex items-center gap-3 px-3 py-2 text-[13px]">
+            <li key={m.id} className={cn("flex items-center gap-3 px-3 py-2.5", !m.is_active && "opacity-60")}>
+              <NameAvatar name={m.full_name} className="size-10" />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{m.full_name} {!m.is_active && <span className="rounded bg-muted px-1 text-[10px]">inativo</span>}</p>
-                <p className="truncate text-[11.5px] text-muted-foreground">{m.email} · {roleLabel[m.role]}</p>
+                <p className="truncate text-[14px] font-semibold">{m.full_name}</p>
+                <p className="truncate text-[12px] text-muted-foreground">{m.email}</p>
               </div>
+              <Chip tone={m.role === "owner" ? "primary" : m.role === "professional" ? "violet" : "sky"}>{m.is_active ? roleLabel[m.role] : "inativo"}</Chip>
               {m.role !== "owner" && <Button variant="ghost" size="icon-sm" aria-label={`Editar ${m.full_name}`} onClick={() => setEditing(m)}><Pencil /></Button>}
             </li>
           ))}
@@ -362,25 +380,30 @@ export default function SettingsPage() {
   const { can } = useTenantSession();
   const settings = can("settings.manage");
   const team = can("team.manage");
+  const [tab, setTab] = useState<"business" | "page" | "booking" | "notifications" | "team" | "data">(settings ? "business" : "team");
   return (
     <div>
       <PageHeader title="Configurações" />
-      <Tabs defaultValue={settings ? "business" : "team"}>
-        <TabsList className="mb-3 h-8 max-w-full justify-start overflow-x-auto scrollbar-none [&>*]:flex-none">
-          {settings && <TabsTrigger value="business">Negócio</TabsTrigger>}
-          {settings && <TabsTrigger value="page">Página</TabsTrigger>}
-          {settings && <TabsTrigger value="booking">Agenda</TabsTrigger>}
-          {settings && <TabsTrigger value="notifications">Avisos</TabsTrigger>}
-          {team && <TabsTrigger value="team">Equipe</TabsTrigger>}
-          {team && <TabsTrigger value="data">Dados</TabsTrigger>}
-        </TabsList>
-        {settings && <TabsContent value="business"><BusinessTab /></TabsContent>}
-        {settings && <TabsContent value="page"><PublicPageTab /></TabsContent>}
-        {settings && <TabsContent value="booking"><BookingTab /></TabsContent>}
-        {settings && <TabsContent value="notifications"><NotificationsTab /></TabsContent>}
-        {team && <TabsContent value="team"><TeamTab /></TabsContent>}
-        {team && <TabsContent value="data"><DataTab /></TabsContent>}
-      </Tabs>
+      <ChipTabs label="Seções das configurações" value={tab} onChange={setTab} className="mb-4" items={[
+        ...(settings ? [
+          { value: "business" as const, label: "Negócio", icon: Store },
+          { value: "page" as const, label: "Página", icon: Globe },
+          { value: "booking" as const, label: "Agenda", icon: CalendarClock },
+          { value: "notifications" as const, label: "Avisos", icon: Bell },
+        ] : []),
+        ...(team ? [
+          { value: "team" as const, label: "Equipe", icon: Users },
+          { value: "data" as const, label: "Dados", icon: ShieldCheck },
+        ] : []),
+      ]} />
+      <div role="tabpanel">
+        {settings && tab === "business" && <BusinessTab />}
+        {settings && tab === "page" && <PublicPageTab />}
+        {settings && tab === "booking" && <BookingTab />}
+        {settings && tab === "notifications" && <NotificationsTab />}
+        {team && tab === "team" && <TeamTab />}
+        {team && tab === "data" && <DataTab />}
+      </div>
     </div>
   );
 }

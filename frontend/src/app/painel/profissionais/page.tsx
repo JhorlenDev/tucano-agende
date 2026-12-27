@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { Field, NativeSelect } from "@/components/shared/field";
 import { ImageInput } from "@/components/shared/image-input";
+import { SwitchGroup, SwitchRow } from "@/components/shared/settings-ui";
 import { PageHeader } from "@/components/shared/page-header";
 import { Chip, NameAvatar } from "@/components/shared/visual";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
@@ -14,7 +15,6 @@ import { EmptyState, ErrorState, ListSkeleton, Spinner } from "@/components/shar
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { useTenantSession } from "@/hooks/use-session";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { money, phoneMask } from "@/lib/format";
@@ -103,8 +103,10 @@ function ProfessionalDialog({ open, onOpenChange, pro }: { open: boolean; onOpen
           </div>
         </Field>
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="flex items-center justify-between rounded-lg border px-3 py-2 text-[13px]">Ativo <Switch checked={f.is_active} onCheckedChange={(v) => set({ is_active: v })} /></label>
-          <label className="flex items-center justify-between rounded-lg border px-3 py-2 text-[13px]">Aceita agendamento online <Switch checked={f.accepts_online_booking} onCheckedChange={(v) => set({ accepts_online_booking: v })} /></label>
+          <SwitchGroup className="sm:col-span-2">
+            <SwitchRow label="Ativo" checked={f.is_active} onChange={(v) => set({ is_active: v })} />
+            <SwitchRow label="Aceita agendamento online" checked={f.accepts_online_booking} onChange={(v) => set({ accepts_online_booking: v })} />
+          </SwitchGroup>
         </div>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>

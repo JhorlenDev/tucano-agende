@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useTenantSession } from "@/hooks/use-session";
 import { api, download, errorMessage } from "@/lib/api";
 import { useProfessionals } from "@/lib/queries";
+import { ScrollRow } from "@/components/shared/scroll-row";
 import { cn } from "@/lib/utils";
 
 const REPORTS: { key: string; label: string; finance?: boolean }[] = [
@@ -66,11 +67,24 @@ export default function ReportsPage() {
           <Button variant="outline" size="sm" onClick={() => exportAs("pdf")}><FileDown /> PDF</Button>
         </>
       )} />
-      <div className="grid gap-3 lg:grid-cols-[220px_1fr]">
-        <nav aria-label="Relatórios" className="-mx-3 flex gap-1 overflow-x-auto px-3 scrollbar-none lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[220px_1fr]">
+        <div className="lg:hidden">
+          <div className="-mx-4 min-w-0">
+            <ScrollRow label="Relatórios" className="gap-2 px-4 py-1">
+              {available.map((r) => (
+                <button key={r.key} type="button" onClick={() => setReport(r.key)} aria-current={report === r.key ? "page" : undefined}
+                  className={cn("inline-flex h-9 shrink-0 items-center rounded-full bg-card px-3.5 text-[13px] font-medium whitespace-nowrap shadow-[0_1px_2px_oklch(0.2_0.02_165/0.06)] ring-1 ring-foreground/5 transition-colors",
+                    report === r.key ? "bg-primary text-primary-foreground ring-primary" : "text-foreground/80")}>
+                  {r.label}
+                </button>
+              ))}
+            </ScrollRow>
+          </div>
+        </div>
+        <nav aria-label="Relatórios" className="hidden flex-col gap-1 lg:flex">
           {available.map((r) => (
             <button key={r.key} onClick={() => setReport(r.key)} aria-current={report === r.key ? "page" : undefined}
-              className={cn("shrink-0 rounded-lg px-2.5 py-1.5 text-left text-[13px] whitespace-nowrap hover:bg-muted", report === r.key && "bg-primary-soft font-medium text-primary-soft-foreground")}>
+              className={cn("rounded-xl px-3 py-2 text-left text-[13.5px] hover:bg-muted", report === r.key && "bg-card font-semibold shadow-[0_1px_2px_oklch(0.2_0.02_165/0.06)] ring-1 ring-foreground/5")}>
               {r.label}
             </button>
           ))}

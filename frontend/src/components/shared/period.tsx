@@ -25,16 +25,24 @@ export function PeriodPicker({ period, onChange, presets }: {
 }) {
   const labels: Record<string, string> = { today: "Hoje", "7d": "7 dias", month: "Este mês", "30d": "30 dias" };
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {Object.entries(presets).map(([k, p]) => (
-        <button key={k} type="button" onClick={() => onChange(p)}
-          className={cn("h-7 rounded-lg border px-2.5 text-[12.5px] hover:bg-muted", period.from === p.from && period.to === p.to && "border-primary bg-primary-soft text-primary-soft-foreground")}>
-          {labels[k]}
-        </button>
-      ))}
-      <Input type="date" className="h-7 w-[132px] text-base md:text-[12.5px]" value={period.from} max={period.to} aria-label="Data inicial" onChange={(e) => e.target.value && onChange({ ...period, from: e.target.value })} />
-      <span className="text-muted-foreground">–</span>
-      <Input type="date" className="h-7 w-[132px] text-base md:text-[12.5px]" value={period.to} min={period.from} aria-label="Data final" onChange={(e) => e.target.value && onChange({ ...period, to: e.target.value })} />
+    <div className="grid min-w-0 gap-2">
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(presets).map(([k, p]) => {
+          const on = period.from === p.from && period.to === p.to;
+          return (
+            <button key={k} type="button" aria-pressed={on} onClick={() => onChange(p)}
+              className={cn("inline-flex h-9 items-center rounded-full bg-card px-3.5 text-[13px] font-medium shadow-[0_1px_2px_oklch(0.2_0.02_165/0.06)] ring-1 ring-foreground/5 transition-colors",
+                on ? "bg-primary text-primary-foreground ring-primary" : "text-foreground/80 hover:text-foreground")}>
+              {labels[k]}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center gap-2">
+        <Input type="date" className="h-9 w-[152px] text-base md:h-8 md:w-[140px] md:text-[13px]" value={period.from} max={period.to} aria-label="Data inicial" onChange={(e) => e.target.value && onChange({ ...period, from: e.target.value })} />
+        <span className="text-muted-foreground">até</span>
+        <Input type="date" className="h-9 w-[152px] text-base md:h-8 md:w-[140px] md:text-[13px]" value={period.to} min={period.from} aria-label="Data final" onChange={(e) => e.target.value && onChange({ ...period, to: e.target.value })} />
+      </div>
     </div>
   );
 }
