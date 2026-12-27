@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { addDays, initials, isoDate, longDay, minutes, money, phoneMask, timeOf, weekdayOf, whatsappLink } from "@/lib/format";
 import type { AvailabilityResponse } from "@/lib/types";
+import { ScrollRow } from "@/components/shared/scroll-row";
 import { cn } from "@/lib/utils";
 
 import { BrandScope, PublicFooter, TenantHeader } from "./brand";
@@ -279,7 +280,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
             {tab === "services" && grouped.length > 1 && (
               <div className="mt-2.5">
             {grouped.length > 1 && (
-              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 scrollbar-none" role="group" aria-label="Filtrar por categoria">
+              <div className="-mx-4"><ScrollRow label="Filtrar por categoria" className="gap-2 px-4 py-1">
                 {[null, ...grouped.map(([c]) => c)].map((c) => {
                   const g = c ? grouped.find(([k]) => k === c)?.[1] : null;
                   const on = category === c;
@@ -292,7 +293,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
                     </button>
                   );
                 })}
-              </div>
+              </ScrollRow></div>
             )}
               </div>
             )}
