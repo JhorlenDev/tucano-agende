@@ -30,7 +30,7 @@ const FOOTER_COLUMNS: { title: string; links: [string, string][] }[] = [
 export function SiteFooter() {
   return (
     <footer className="border-t bg-muted/30">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-10 pb-8 md:grid-cols-[1.4fr_2fr]">
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 pt-8 pb-6 md:grid-cols-[1.4fr_2fr]">
         <div className="max-w-xs">
           <Logo />
           <p className="mt-3 text-[13px] text-muted-foreground">
@@ -44,7 +44,7 @@ export function SiteFooter() {
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title}>
               <p className="text-[12px] font-semibold tracking-wide text-foreground">{col.title}</p>
-              <ul className="mt-3 grid gap-2 text-[13px] text-muted-foreground">
+              <ul className="mt-2 grid gap-1.5 text-[13px] text-muted-foreground">
                 {col.links.map(([label, href]) => (
                   <li key={href}><Link href={href} className="transition-colors hover:text-foreground">{label}</Link></li>
                 ))}

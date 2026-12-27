@@ -4,10 +4,10 @@ import Link from "next/link";
 import { Logo } from "@/components/shared/logo";
 
 const POINTS = [
-  { icon: Link2, text: "Página de agendamento só do seu negócio" },
-  { icon: CalendarCheck2, text: "Agenda do dia, clientes e lembretes" },
-  { icon: Wallet, text: "Financeiro e comissões sem planilha" },
-  { icon: ShieldCheck, text: "Sem vitrine: seus clientes veem só você" },
+  { icon: Link2, text: "Página de agendamento só do seu negócio", short: "Link exclusivo" },
+  { icon: CalendarCheck2, text: "Agenda do dia, clientes e lembretes", short: "Agenda e clientes" },
+  { icon: Wallet, text: "Financeiro e comissões sem planilha", short: "Financeiro" },
+  { icon: ShieldCheck, text: "Sem vitrine: seus clientes veem só você", short: "Sem vitrine" },
 ];
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -35,12 +35,22 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       {/* Formulário */}
       <div className="flex min-h-dvh flex-col bg-gradient-to-b from-primary-soft/50 via-background to-background lg:bg-none lg:bg-background">
-        <header className="flex items-center justify-between px-5 py-4 sm:px-8 lg:justify-end">
+        <header className="flex items-center justify-between px-5 py-3 sm:px-8 lg:justify-end">
           <Link href="/" aria-label="Página inicial" className="lg:hidden"><Logo /></Link>
           <Link href="/" className="rounded-full px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Voltar ao site</Link>
         </header>
-        <main className="flex flex-1 items-start justify-center px-4 pt-4 pb-10 sm:pt-12 lg:items-center lg:pt-0">
-          <div className="surface w-full max-w-[400px] p-6 sm:p-8 lg:bg-transparent lg:shadow-none">{children}</div>
+        <main className="flex flex-1 flex-col items-center justify-center px-4 pb-8">
+          <div className="mb-4 w-full max-w-[400px] lg:hidden">
+            <p className="font-heading text-[22px] leading-tight font-extrabold tracking-tight">Seu tempo. <span className="text-primary">Seu negócio.</span></p>
+            <ul className="mt-2.5 flex flex-wrap gap-1.5">
+              {POINTS.slice(0, 3).map(({ icon: Icon, text, short }) => (
+                <li key={text} className="inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-1 text-[11.5px] text-muted-foreground ring-1 ring-black/5">
+                  <Icon className="size-3.5 text-primary" />{short}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="surface w-full max-w-[400px] p-5 sm:p-8 lg:bg-transparent lg:shadow-none">{children}</div>
         </main>
         <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 pb-6 text-[12px] text-muted-foreground">
           <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-primary" /> Senhas criptografadas</span>

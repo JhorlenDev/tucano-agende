@@ -52,7 +52,7 @@ export default async function Landing() {
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-primary-soft/70 via-primary-soft/20 to-background" />
           <div aria-hidden className="pointer-events-none absolute -top-40 -right-32 -z-10 size-[28rem] rounded-full bg-primary/10 blur-3xl" />
           <div aria-hidden className="pointer-events-none absolute top-60 -left-40 -z-10 size-80 rounded-full bg-amber-200/30 blur-3xl" />
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 md:grid-cols-[1.1fr_1fr] md:pt-20 md:pb-24">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-7 pb-10 md:grid-cols-[1.1fr_1fr] md:gap-12 md:pt-20 md:pb-24">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-3 py-1 text-[12px] font-medium text-primary shadow-sm ring-1 ring-primary/15">
                 <Sparkles className="size-3.5" /> Barbearias, salões, manicures e estética
@@ -60,16 +60,16 @@ export default async function Landing() {
               <h1 className="mt-4 text-[34px] leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl">
                 Seus clientes agendam sozinhos. <span className="text-primary">Você cuida do que importa.</span>
               </h1>
-              <p className="mt-4 max-w-lg text-[15.5px] leading-relaxed text-muted-foreground">
+              <p className="mt-3 max-w-lg text-[15.5px] leading-relaxed text-muted-foreground">
                 Uma página de agendamento só do seu negócio, agenda do dia, clientes e financeiro. Tudo no celular, sem complicação.
               </p>
-              <div className="mt-7 flex flex-col gap-2 sm:flex-row">
+              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
                 <Button size="lg" className="h-12 rounded-xl px-5 text-[15px] shadow-lg shadow-primary/20" render={<Link href="/criar-conta" />}>
                   Começar teste grátis <ArrowRight className="size-4" />
                 </Button>
                 <Button size="lg" variant="outline" className="h-12 rounded-xl bg-background/70 px-5 text-[15px]" render={<Link href="/entrar" />}>Já tenho conta</Button>
               </div>
-              <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-muted-foreground">
+              <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-muted-foreground">
                 {["14 dias grátis", "Sem cartão de crédito", "Cancele quando quiser"].map((t) => (
                   <li key={t} className="inline-flex items-center gap-1.5"><Check className="size-3.5 text-primary" />{t}</li>
                 ))}
@@ -80,17 +80,17 @@ export default async function Landing() {
         </section>
 
         {/* Como funciona */}
-        <section className="mx-auto max-w-6xl px-4 py-16">
+        <section className="mx-auto max-w-6xl px-4 py-10 md:py-16">
           <SectionTitle eyebrow="Simples assim" title="Como funciona" />
-          <ol className="mt-10 grid gap-3 sm:grid-cols-3">
+          <ol className="mt-6 grid md:mt-10 gap-3 sm:grid-cols-3">
             {STEPS.map(({ icon, title, text }, i) => (
-              <li key={title} className="surface relative p-5">
-                <div className="flex items-center justify-between">
-                  <IconTile icon={icon} />
-                  <span className="font-heading text-3xl font-extrabold text-primary/15 tabular">0{i + 1}</span>
+              <li key={title} className="surface relative flex gap-3 p-4 sm:block sm:p-5">
+                <IconTile icon={icon} />
+                <span className="absolute top-3 right-4 font-heading text-2xl font-extrabold text-primary/15 tabular sm:top-4 sm:text-3xl">0{i + 1}</span>
+                <div className="min-w-0 pr-8 sm:mt-4 sm:pr-0">
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-0.5 text-[13.5px] text-muted-foreground">{text}</p>
                 </div>
-                <h3 className="mt-4 font-semibold">{title}</h3>
-                <p className="mt-1 text-[13.5px] text-muted-foreground">{text}</p>
               </li>
             ))}
           </ol>
@@ -98,18 +98,20 @@ export default async function Landing() {
 
         {/* Recursos */}
         <section id="recursos" className="scroll-mt-16 bg-muted/40">
-          <div className="mx-auto max-w-6xl px-4 py-16">
+          <div className="mx-auto max-w-6xl px-4 py-10 md:py-16">
             <SectionTitle eyebrow="Recursos" title="Tudo o que o dia a dia pede" />
-            <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid md:mt-10 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {FEATURES.map(({ icon, tone, title, text }) => (
-                <div key={title} className="surface p-5 transition-shadow hover:shadow-md">
+                <div key={title} className="surface flex gap-3 p-4 transition-shadow hover:shadow-md sm:block sm:p-5">
                   <IconTile icon={icon} tone={tone} />
-                  <h3 className="mt-4 font-semibold">{title}</h3>
-                  <p className="mt-1 text-[13.5px] leading-relaxed text-muted-foreground">{text}</p>
+                  <div className="min-w-0 sm:mt-4">
+                    <h3 className="font-semibold">{title}</h3>
+                    <p className="mt-0.5 text-[13.5px] leading-snug text-muted-foreground">{text}</p>
+                  </div>
                 </div>
               ))}
             </div>
-            <div className="mt-8 flex flex-wrap justify-center gap-2 text-[12.5px] text-muted-foreground">
+            <div className="mt-5 flex flex-wrap justify-center gap-2 text-[12.5px] text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 ring-1 ring-black/5"><Smartphone className="size-4 text-primary" /> Feito para o celular</span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 ring-1 ring-black/5"><ShieldCheck className="size-4 text-primary" /> Dados isolados por empresa</span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-3 py-1.5 ring-1 ring-black/5"><Store className="size-4 text-primary" /> Sem vitrine de concorrentes</span>
@@ -118,22 +120,22 @@ export default async function Landing() {
         </section>
 
         {/* Planos */}
-        <section id="planos" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-16">
+        <section id="planos" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-10 md:py-16">
           <SectionTitle eyebrow="Planos" title="Escolha o tamanho do seu negócio" text="Todos com página exclusiva, agenda, clientes e financeiro." />
           {plans?.length ? (
-            <div className="mt-10 grid items-start gap-4 md:grid-cols-3">
+            <div className="mt-6 grid md:mt-10 items-start gap-4 md:grid-cols-3">
               {plans.map((p, i) => {
                 const featured = i === 1;
                 return (
-                  <div key={p.id} className={`surface relative flex flex-col p-6 ${featured ? "ring-2 ring-primary md:-mt-3 md:pb-9" : ""}`}>
+                  <div key={p.id} className={`surface relative flex flex-col p-5 md:p-6 ${featured ? "ring-2 ring-primary md:-mt-3 md:pb-9 mt-2" : ""}`}>
                     {featured && <span className="absolute -top-3 left-6 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground">Recomendado</span>}
                     <p className="font-semibold">{p.name}</p>
                     <p className="mt-0.5 text-[13px] text-muted-foreground">{p.description}</p>
-                    <p className="mt-4 font-heading text-4xl font-extrabold tracking-tight tabular">{money(p.price_monthly)}<span className="ml-1 text-sm font-normal text-muted-foreground">/mês</span></p>
-                    <Button className="mt-5 h-11 w-full rounded-xl" variant={featured ? "default" : "outline"} render={<Link href="/criar-conta" />}>
+                    <p className="mt-3 font-heading text-4xl font-extrabold tracking-tight tabular">{money(p.price_monthly)}<span className="ml-1 text-sm font-normal text-muted-foreground">/mês</span></p>
+                    <Button className="mt-4 h-11 w-full rounded-xl" variant={featured ? "default" : "outline"} render={<Link href="/criar-conta" />}>
                       Testar {p.trial_days} dias grátis
                     </Button>
-                    <ul className="mt-5 grid gap-2 border-t pt-5 text-[13px]">
+                    <ul className="mt-4 grid grid-cols-1 gap-1.5 border-t pt-4 text-[13px] sm:grid-cols-2 md:grid-cols-1">
                       <PlanItem>{p.max_professionals ? `Até ${p.max_professionals} profissional(is)` : "Profissionais ilimitados"}</PlanItem>
                       <PlanItem>Página exclusiva e agenda online</PlanItem>
                       {p.feature_labels.map((f) => <PlanItem key={f}>{f}</PlanItem>)}
@@ -149,11 +151,11 @@ export default async function Landing() {
 
         {/* Dúvidas */}
         <section id="duvidas" className="scroll-mt-16 bg-muted/40">
-          <div className="mx-auto max-w-3xl px-4 py-16">
+          <div className="mx-auto max-w-3xl px-4 py-10 md:py-16">
             <SectionTitle eyebrow="Dúvidas" title="Perguntas frequentes" />
-            <div className="mt-8 grid gap-2">
+            <div className="mt-5 grid gap-2">
               {FAQ.map(([q, a]) => (
-                <details key={q} className="surface group px-5 py-4 open:shadow-md">
+                <details key={q} className="surface group px-4 py-3.5 open:shadow-md">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-medium [&::-webkit-details-marker]:hidden">
                     {q}
                     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted transition-transform group-open:rotate-180"><ChevronDown className="size-4" /></span>
@@ -166,8 +168,8 @@ export default async function Landing() {
         </section>
 
         {/* Chamada final */}
-        <section className="mx-auto max-w-6xl px-4 py-16">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[oklch(0.38_0.09_170)] px-6 py-12 text-center text-primary-foreground sm:px-12">
+        <section className="mx-auto max-w-6xl px-4 py-10 md:py-16">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[oklch(0.38_0.09_170)] px-6 py-9 text-center md:py-12 text-primary-foreground sm:px-12">
             <div aria-hidden className="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full bg-white/10 blur-2xl" />
             <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 size-72 rounded-full bg-amber-300/20 blur-3xl" />
             <h2 className="relative text-3xl font-extrabold tracking-tight">Seu tempo. Seu negócio.</h2>
