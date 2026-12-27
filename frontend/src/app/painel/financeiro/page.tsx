@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownCircle, ArrowUpCircle, Clock, Percent, Plus, Receipt, Tag, Trash2, Undo2, Wallet } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, Banknote, CheckCircle2, Clock, CreditCard, Percent, Plus, QrCode, Receipt, Tag, Trash2, Undo2, Wallet } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,6 +12,7 @@ import { PageHeader, Section } from "@/components/shared/page-header";
 import { PeriodPicker, usePeriod } from "@/components/shared/period";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
 import { EmptyState, ErrorState, ListSkeleton, Spinner } from "@/components/shared/states";
+import { IconTile, type Tone } from "@/components/shared/visual";
 import { Stat, StatGrid } from "@/components/shared/stat";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,7 +50,7 @@ function SummaryStats({ s, full }: { s: Summary; full: boolean }) {
       {full && <Stat label="Despesas" value={money(s.expenses)} icon={ArrowUpCircle} tone="danger" />}
       {full && <Stat label="Resultado" value={money(s.net)} icon={Receipt} tone={Number(s.net) >= 0 ? "primary" : "danger"} hint="após despesas e comissões" />}
       <Stat label="Descontos" value={money(s.discounts)} icon={Tag} tone="muted" />
-      <Stat label="Finalizados" value={s.completed_appointments} />
+      <Stat label="Finalizados" value={s.completed_appointments} icon={CheckCircle2} />
     </StatGrid>
   );
 }
@@ -86,10 +88,25 @@ export default function FinancePage() {
       {summary.data && (
         <div className="grid gap-4 lg:grid-cols-[1fr_1.4fr]">
           <Section title="Por forma de pagamento">
-            <ul className="grid gap-1.5 text-[13px]">
-              {summary.data.by_method.map((m) => (
-                <li key={m.method} className="flex justify-between"><span className="text-muted-foreground">{m.label}</span><span className="font-medium tabular">{money(m.amount)}</span></li>
-              ))}
+            <ul className="grid gap-3 text-[13.5px]">
+              {(() => {
+                const total = summary.data.by_method.reduce((a, m) => a + Number(m.amount), 0) || 1;
+                return summary.data.by_method.map((m) => {
+                  const look = METHOD_LOOK[m.method] ?? METHOD_LOOK.other;
+                  const pct = (Number(m.amount) / total) * 100;
+                  return (
+                    <li key={m.method} className="flex items-center gap-3">
+                      <IconTile icon={look.icon} tone={look.tone} className="size-9" iconClassName="size-[18px]" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex justify-between gap-2"><span className="font-medium">{m.label}</span><span className="font-semibold tabular">{money(m.amount)}</span></div>
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-primary/70" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    </li>
+                  );
+                });
+              })()}
             </ul>
           </Section>
           <Section title="Fluxo de caixa" description="Entradas e saídas por dia">
@@ -201,3 +218,11 @@ export default function FinancePage() {
     </div>
   );
 }
+
+const METHOD_LOOK: Record<string, { icon: LucideIcon; tone: Tone }> = {
+  pix: { icon: QrCode, tone: "primary" },
+  cash: { icon: Banknote, tone: "amber" },
+  credit_card: { icon: CreditCard, tone: "violet" },
+  debit_card: { icon: CreditCard, tone: "sky" },
+  other: { icon: Wallet, tone: "zinc" },
+};

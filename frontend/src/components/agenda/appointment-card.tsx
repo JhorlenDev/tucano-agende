@@ -2,7 +2,7 @@
 
 import { CheckCircle2, CircleDollarSign, Globe, LogIn, Play, Square, Timer } from "lucide-react";
 
-import { PaymentBadge, STATUS_DOT, STATUS_LABEL } from "@/components/shared/status-badge";
+import { PaymentBadge, STATUS_DOT, StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { money, timeOf } from "@/lib/format";
 import type { Appointment } from "@/lib/types";
@@ -29,9 +29,9 @@ const QUICK: Record<QuickAction, { label: string; icon: typeof Play }> = {
   pay: { label: "Receber", icon: CircleDollarSign },
 };
 
-/** Lista compacta: linhas separadas por divisórias num único bloco. */
+/** Lista de agendamentos: um cartão por atendimento. */
 export function AppointmentList({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("divide-y overflow-hidden surface", className)}>{children}</div>;
+  return <div className={cn("grid gap-2", className)}>{children}</div>;
 }
 
 export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = true, canOperate = true, canPay = true, showMoney = true }: {
@@ -52,33 +52,31 @@ export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = 
   const showPay = showMoney && !muted && (appt.status === "completed" || appt.payment_status !== "pending");
 
   return (
-    <div className={cn("flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted/40", appt.status === "in_progress" && "bg-primary-soft/40", muted && "opacity-55")}>
+    <div className={cn("surface flex items-center gap-3 p-2.5 pr-3", appt.status === "in_progress" && "outline-2 outline-primary/40", muted && "opacity-55")}>
       <button type="button" onClick={() => onOpen(appt)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Abrir agendamento de ${appt.customer.name}`}>
-        <div className="w-10 shrink-0 leading-tight">
-          <p className="text-[13px] font-semibold tabular">{timeOf(appt.start_at, tz)}</p>
+        <div className={cn("relative w-14 shrink-0 overflow-hidden rounded-xl py-1.5 text-center leading-tight", appt.status === "in_progress" ? "bg-primary-soft" : "bg-muted")}>
+          <span className={cn("absolute inset-y-0 left-0 w-1", STATUS_DOT[appt.status])} aria-hidden />
+          <p className="text-[14px] font-bold tabular">{timeOf(appt.start_at, tz)}</p>
           <p className="text-[11px] text-muted-foreground tabular">{timeOf(appt.end_at, tz)}</p>
         </div>
-        <span className={cn("h-8 w-[3px] shrink-0 rounded-full", STATUS_DOT[appt.status])} aria-hidden />
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="flex min-w-0 items-center gap-1 text-[13.5px] font-medium">
+            <p className="flex min-w-0 items-center gap-1 text-[14.5px] font-semibold">
               <span className="truncate">{appt.customer.name}</span>
               {appt.source === "online" && <Globe className="size-3 shrink-0 text-muted-foreground" aria-label="Agendado online" />}
             </p>
-            {showMoney && <span className="shrink-0 text-[12.5px] font-medium tabular">{money(appt.total)}</span>}
+            {showMoney && <span className="shrink-0 text-[13px] font-semibold tabular">{money(appt.total)}</span>}
           </div>
-          <div className="mt-0.5 flex items-baseline justify-between gap-2 text-[12px] text-muted-foreground">
-            <p className="truncate">
-              {appt.services.join(" + ")}
-              {showProfessional && <> · {appt.professional.name}</>}
-            </p>
-            <span className="flex shrink-0 items-center gap-1.5">
-              {appt.status === "in_progress" && appt.started_at ? (
-                <span className="inline-flex items-center gap-1 font-medium text-primary"><Timer className="size-3" /><Elapsed since={appt.started_at} /></span>
-              ) : <StatusText status={appt.status} />}
-              {showPay && <PaymentBadge status={appt.payment_status} />}
-            </span>
-          </div>
+          <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
+            {appt.services.join(" + ")}
+            {showProfessional && <> · {appt.professional.name}</>}
+          </p>
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {appt.status === "in_progress" && appt.started_at ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary-soft-foreground"><Timer className="size-3" /><Elapsed since={appt.started_at} /></span>
+            ) : <StatusBadge status={appt.status} />}
+            {showPay && <PaymentBadge status={appt.payment_status} />}
+          </p>
         </div>
       </button>
       {allowed && Quick && onQuick && (
@@ -89,8 +87,4 @@ export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = 
       )}
     </div>
   );
-}
-
-function StatusText({ status }: { status: Appointment["status"] }) {
-  return <span className="text-[11.5px]">{STATUS_LABEL[status]}</span>;
 }

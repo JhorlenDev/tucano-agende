@@ -2,13 +2,9 @@ import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-/** Bloco de indicadores com divisórias finas (use <Stat> dentro). */
+/** Grade de indicadores, um cartão por número (use <Stat> dentro). */
 export function StatGrid({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-border shadow-[0_1px_2px_oklch(0.2_0.02_165/0.05)] ring-1 ring-foreground/[0.035] sm:grid-cols-4", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("grid grid-cols-2 gap-2.5 sm:grid-cols-4", className)}>{children}</div>;
 }
 
 export function Stat({ label, value, icon: Icon, tone = "default", hint, className }: {
@@ -22,13 +18,20 @@ export function Stat({ label, value, icon: Icon, tone = "default", hint, classNa
     danger: "text-red-600",
     muted: "text-muted-foreground",
   }[tone];
+  const tileCls = {
+    default: "bg-sky-50 text-sky-600",
+    primary: "bg-primary-soft text-primary",
+    warning: "bg-amber-50 text-amber-600",
+    danger: "bg-red-50 text-red-600",
+    muted: "bg-muted text-muted-foreground",
+  }[tone];
   return (
-    <div className={cn("min-w-0 bg-card px-3.5 py-3", className)}>
-      <div className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
-        {Icon && <Icon className="size-3.5 shrink-0" />}
+    <div className={cn("surface min-w-0 p-3.5", className)}>
+      <div className="flex items-center gap-2 text-[12px] font-medium text-muted-foreground">
+        {Icon && <span aria-hidden className={cn("grid size-7 shrink-0 place-items-center rounded-lg", tileCls)}><Icon className="size-3.5" strokeWidth={2.2} /></span>}
         <span className="truncate">{label}</span>
       </div>
-      <div className={cn("mt-1 truncate text-[17px] font-semibold leading-tight tabular", toneCls)}>{value}</div>
+      <div className={cn("mt-2 truncate text-[19px] font-bold leading-tight tabular", toneCls)}>{value}</div>
       {hint && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{hint}</div>}
     </div>
   );

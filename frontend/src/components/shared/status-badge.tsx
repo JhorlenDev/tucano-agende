@@ -12,10 +12,10 @@ const APPT: Record<AppointmentStatus, { label: string; cls: string }> = {
 };
 
 const PAY: Record<PaymentStatus, { label: string; cls: string }> = {
-  pending: { label: "A receber", cls: "text-amber-700" },
-  partial: { label: "Parcial", cls: "text-orange-700" },
-  paid: { label: "Pago", cls: "text-primary-soft-foreground" },
-  refunded: { label: "Estornado", cls: "text-red-700" },
+  pending: { label: "A receber", cls: "bg-amber-50 text-amber-700" },
+  partial: { label: "Parcial", cls: "bg-orange-50 text-orange-700" },
+  paid: { label: "Pago", cls: "bg-primary-soft text-primary-soft-foreground" },
+  refunded: { label: "Estornado", cls: "bg-red-50 text-red-700" },
 };
 
 export const STATUS_DOT: Record<AppointmentStatus, string> = {
@@ -31,7 +31,7 @@ export const STATUS_DOT: Record<AppointmentStatus, string> = {
 export function StatusBadge({ status, className }: { status: AppointmentStatus; className?: string }) {
   const s = APPT[status];
   return (
-    <span className={cn("inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-inset", s.cls, className)}>
+    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset", s.cls, className)}>
       {s.label}
     </span>
   );
@@ -39,7 +39,7 @@ export function StatusBadge({ status, className }: { status: AppointmentStatus; 
 
 export function PaymentBadge({ status, className }: { status: PaymentStatus; className?: string }) {
   const s = PAY[status];
-  return <span className={cn("text-[11px] font-medium", s.cls, className)}>{s.label}</span>;
+  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium", s.cls, className)}>{s.label}</span>;
 }
 
 export const STATUS_LABEL = Object.fromEntries(Object.entries(APPT).map(([k, v]) => [k, v.label])) as Record<AppointmentStatus, string>;

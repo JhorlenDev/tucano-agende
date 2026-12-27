@@ -1,16 +1,17 @@
 "use client";
 
-import { ChevronRight, Search, UserPlus, Users } from "lucide-react";
+import { CalendarClock, ChevronRight, Search, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
 import { CustomerFormDialog } from "@/components/shared/customer-form";
 import { PageHeader } from "@/components/shared/page-header";
+import { Chip, NameAvatar } from "@/components/shared/visual";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTenantSession } from "@/hooks/use-session";
-import { dateOf, initials, money, phoneMask } from "@/lib/format";
+import { dateOf, money, phoneMask } from "@/lib/format";
 import { useCustomers } from "@/lib/queries";
 
 export default function CustomersPage() {
@@ -34,23 +35,23 @@ export default function CustomersPage() {
         <EmptyState icon={Users} title={q ? "Nenhum cliente encontrado" : "Nenhum cliente ainda"} description={q ? "Tente outro nome ou telefone." : "Os clientes aparecem aqui ao agendar pela sua página ou pelo painel."} />
       ) : (
         <>
-          <ul className={`divide-y overflow-hidden surface ${isFetching ? "opacity-70" : ""}`}>
+          <ul className={`grid gap-2 ${isFetching ? "opacity-70" : ""}`}>
             {data.results.map((c) => (
               <li key={c.id}>
-                <Link href={`/painel/clientes/${c.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">{initials(c.name)}</span>
+                <Link href={`/painel/clientes/${c.id}`} className="surface flex items-center gap-3 p-3 transition-transform active:scale-[0.99]">
+                  <NameAvatar name={c.name} className="size-11 text-[14px]" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13.5px] font-medium">{c.name}</p>
-                    <p className="truncate text-[12px] text-muted-foreground">
-                      {phoneMask(c.phone)} · {c.visits ?? 0} atendimento(s)
-                      {c.last_visit && <> · último {dateOf(c.last_visit, tz)}</>}
+                    <p className="truncate text-[15px] font-semibold">{c.name}</p>
+                    <p className="truncate text-[12.5px] text-muted-foreground">
+                      {phoneMask(c.phone)}{c.last_visit && <> · última {dateOf(c.last_visit, tz).slice(0, 5)}</>}
+                    </p>
+                    <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                      <Chip>{c.visits ?? 0} {(c.visits ?? 0) === 1 ? "visita" : "visitas"}</Chip>
+                      {c.next_visit && <Chip tone="primary" icon={CalendarClock}>próxima {dateOf(c.next_visit, tz).slice(0, 5)}</Chip>}
                     </p>
                   </div>
-                  <div className="hidden text-right sm:block">
-                    {showMoney && <p className="text-[13px] font-medium tabular">{money(c.total_spent ?? 0)}</p>}
-                    {c.next_visit && <p className="text-[11px] text-primary">próximo {dateOf(c.next_visit, tz)}</p>}
-                  </div>
-                  <ChevronRight className="size-4 text-muted-foreground" />
+                  {showMoney && <span className="hidden text-[14px] font-semibold tabular sm:block">{money(c.total_spent ?? 0)}</span>}
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground/60" />
                 </Link>
               </li>
             ))}

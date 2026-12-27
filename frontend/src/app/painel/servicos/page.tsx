@@ -9,6 +9,8 @@ import { Field, NativeSelect } from "@/components/shared/field";
 import { CATEGORY_ICONS, CategoryIcon } from "@/components/shared/category-icon";
 import { ImageInput } from "@/components/shared/image-input";
 import { PageHeader } from "@/components/shared/page-header";
+import { Chip } from "@/components/shared/visual";
+import { serviceIcon } from "@/components/public/service-icon";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
 import { EmptyState, ErrorState, ListSkeleton, Spinner } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
@@ -240,21 +242,39 @@ export default function ServicesPage() {
           {groups.map(([cat, items]) => (
             <section key={cat}>
               <h2 className="mb-2 flex items-center gap-1.5 px-1 font-heading text-[15px] font-bold"><CategoryIcon name={iconOf(cat)} className="size-4 text-primary" />{cat}</h2>
-              <ul className="divide-y overflow-hidden surface">
-                {items.map((s) => (
-                  <li key={s.id} className={cn("flex items-center gap-3 px-3 py-2.5", !s.is_active && "opacity-60")}>
-                    {s.image ? <img src={s.image} alt="" className="size-10 rounded-lg object-cover" /> : null}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13.5px] font-medium">{s.name} {!s.online_booking && <span className="ml-1 rounded bg-muted px-1 text-[10px] font-normal text-muted-foreground">só no painel</span>}</p>
-                      <p className="truncate text-[12px] text-muted-foreground">
-                        <Clock className="mr-0.5 inline size-3" /> {minutes(s.duration_minutes)}
-                        {s.buffer_after_minutes > 0 && ` (+${s.buffer_after_minutes} min)`} · {s.professional_ids.map(profName).filter(Boolean).join(", ") || "sem profissional"}
-                      </p>
-                    </div>
-                    <span className="text-[13.5px] font-semibold tabular">{money(s.price)}</span>
-                    {manage && <Button variant="ghost" size="icon-sm" aria-label={`Editar ${s.name}`} onClick={() => { setEditing(s); setOpen(true); }}><Pencil /></Button>}
-                  </li>
-                ))}
+              <ul className="grid gap-2.5">
+                {items.map((s) => {
+                  const Icon = serviceIcon(s.name, s.category_name);
+                  const pros = s.professional_ids.map(profName).filter(Boolean);
+                  const body = (
+                    <>
+                      {s.image ? <img src={s.image} alt="" className="size-14 shrink-0 rounded-2xl object-cover" /> : (
+                        <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary"><Icon className="size-6" strokeWidth={1.75} /></span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[15px] font-semibold">{s.name}</p>
+                        <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <Chip tone="primary">{money(s.price)}</Chip>
+                          <Chip icon={Clock}>{minutes(s.duration_minutes)}{s.buffer_after_minutes > 0 && ` +${s.buffer_after_minutes}`}</Chip>
+                          {!s.is_active && <Chip tone="zinc">inativo</Chip>}
+                          {s.is_active && !s.online_booking && <Chip tone="amber">só no painel</Chip>}
+                        </p>
+                        <p className="mt-1 truncate text-[12px] text-muted-foreground">{pros.join(", ") || "Sem profissional"}</p>
+                      </div>
+                    </>
+                  );
+                  return (
+                    <li key={s.id} className={cn(!s.is_active && "opacity-60")}>
+                      {manage ? (
+                        <button type="button" aria-label={`Editar ${s.name}`} onClick={() => { setEditing(s); setOpen(true); }}
+                          className="surface flex w-full items-center gap-3.5 p-3 text-left transition-transform active:scale-[0.99]">
+                          {body}
+                          <Pencil aria-hidden className="size-4 shrink-0 text-muted-foreground/70" />
+                        </button>
+                      ) : <div className="surface flex items-center gap-3.5 p-3">{body}</div>}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}

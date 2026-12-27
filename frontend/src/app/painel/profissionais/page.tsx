@@ -8,16 +8,16 @@ import { toast } from "sonner";
 import { Field, NativeSelect } from "@/components/shared/field";
 import { ImageInput } from "@/components/shared/image-input";
 import { PageHeader } from "@/components/shared/page-header";
+import { Chip, NameAvatar } from "@/components/shared/visual";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
 import { EmptyState, ErrorState, ListSkeleton, Spinner } from "@/components/shared/states";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useTenantSession } from "@/hooks/use-session";
 import { api, ApiError, errorMessage } from "@/lib/api";
-import { initials, money, phoneMask } from "@/lib/format";
+import { money, phoneMask } from "@/lib/format";
 import { qk, useProfessionals, useServices } from "@/lib/queries";
 import type { Professional } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -132,27 +132,39 @@ export default function ProfessionalsPage() {
       {error ? <ErrorState error={error} onRetry={() => refetch()} /> : isLoading ? <ListSkeleton /> : !data?.length ? (
         <EmptyState icon={UserCog} title="Nenhum profissional" description="Cadastre quem atende no seu negócio." />
       ) : (
-        <ul className="divide-y overflow-hidden surface">
-          {data.map((p) => (
-            <li key={p.id} className={cn("flex items-center gap-3 px-3 py-2.5", !p.is_active && "opacity-60")}>
-              <Avatar className="size-10">
-                {p.photo && <AvatarImage src={p.photo} alt="" />}
-                <AvatarFallback className="bg-primary-soft text-[12px] text-primary-soft-foreground">{initials(p.name)}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-1.5 truncate text-[13.5px] font-medium">
-                  {p.name} {p.has_login && <KeyRound className="size-3 text-muted-foreground" aria-label="Possui acesso ao painel" />}
-                  {!p.is_active && <span className="rounded bg-muted px-1 text-[10px] font-normal">inativo</span>}
-                </p>
-                <p className="truncate text-[12px] text-muted-foreground">
-                  {p.specialties || `${p.service_ids.length} serviço(s)`}
-                  {p.commission_type !== "none" && ` · comissão ${p.commission_type === "percent" ? `${Number(p.commission_value)}%` : money(p.commission_value)}`}
-                </p>
-                <p className="truncate text-[11px] text-muted-foreground">{p.service_ids.map((id) => services?.find((s) => s.id === id)?.name).filter(Boolean).join(" · ")}</p>
-              </div>
-              {manage && <Button variant="ghost" size="icon-sm" aria-label={`Editar ${p.name}`} onClick={() => { setEditing(p); setOpen(true); }}><Pencil /></Button>}
-            </li>
-          ))}
+        <ul className="grid gap-2.5 sm:grid-cols-2">
+          {data.map((p) => {
+            const names = p.service_ids.map((id) => services?.find((s) => s.id === id)?.name).filter(Boolean) as string[];
+            const body = (
+              <>
+                <NameAvatar name={p.name} src={p.photo} className="size-14 text-[17px]" />
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 text-[15px] font-semibold">
+                    <span className="truncate">{p.name}</span>
+                    {p.has_login && <KeyRound className="size-3.5 shrink-0 text-muted-foreground" aria-label="Possui acesso ao painel" />}
+                  </p>
+                  {p.specialties && <p className="truncate text-[12.5px] text-muted-foreground">{p.specialties}</p>}
+                  <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    {!p.is_active && <Chip tone="zinc">inativo</Chip>}
+                    {p.commission_type !== "none" && <Chip tone="primary">comissão {p.commission_type === "percent" ? `${Number(p.commission_value)}%` : money(p.commission_value)}</Chip>}
+                    <Chip>{names.length} {names.length === 1 ? "serviço" : "serviços"}</Chip>
+                  </p>
+                  {names.length > 0 && <p className="mt-1 truncate text-[11.5px] text-muted-foreground">{names.join(" · ")}</p>}
+                </div>
+              </>
+            );
+            return (
+              <li key={p.id} className={cn(!p.is_active && "opacity-60")}>
+                {manage ? (
+                  <button type="button" aria-label={`Editar ${p.name}`} onClick={() => { setEditing(p); setOpen(true); }}
+                    className="surface flex h-full w-full items-center gap-3.5 p-3 text-left transition-transform active:scale-[0.99]">
+                    {body}
+                    <Pencil aria-hidden className="size-4 shrink-0 text-muted-foreground/70" />
+                  </button>
+                ) : <div className="surface flex h-full items-center gap-3.5 p-3">{body}</div>}
+              </li>
+            );
+          })}
         </ul>
       )}
       <ProfessionalDialog open={open} onOpenChange={setOpen} pro={editing} />

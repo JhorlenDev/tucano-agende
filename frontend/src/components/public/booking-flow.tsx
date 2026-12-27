@@ -22,6 +22,7 @@ import { api, ApiError, errorMessage } from "@/lib/api";
 import { addDays, initials, isoDate, longDay, minutes, money, phoneMask, timeOf, weekdayOf, whatsappLink } from "@/lib/format";
 import type { AvailabilityResponse } from "@/lib/types";
 import { ScrollRow } from "@/components/shared/scroll-row";
+import { avatarColors } from "@/components/shared/visual";
 import { cn } from "@/lib/utils";
 
 import { BrandScope, PublicFooter, TenantHeader } from "./brand";
@@ -520,13 +521,6 @@ function Stepper({ step }: { step: Step }) {
       ))}
     </ol>
   );
-}
-
-/** Cores estáveis por nome para o avatar sem foto. */
-function avatarColors(name: string): React.CSSProperties {
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return { background: `oklch(0.93 0.05 ${h})`, color: `oklch(0.38 0.09 ${h})` };
 }
 
 function ProCard({ avatar, title, subtitle, onClick, active }: { avatar: React.ReactNode; title: string; subtitle?: string; onClick: () => void; active?: boolean }) {
