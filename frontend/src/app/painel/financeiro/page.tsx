@@ -12,7 +12,6 @@ import { PageHeader, Section } from "@/components/shared/page-header";
 import { PeriodPicker, usePeriod } from "@/components/shared/period";
 import { ResponsiveDialog } from "@/components/shared/responsive-dialog";
 import { EmptyState, ErrorState, ListSkeleton, Spinner } from "@/components/shared/states";
-import { IconTile, type Tone } from "@/components/shared/visual";
 import { Stat, StatGrid } from "@/components/shared/stat";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,11 +95,11 @@ export default function FinancePage() {
                   const pct = (Number(m.amount) / total) * 100;
                   return (
                     <li key={m.method} className="flex items-center gap-3">
-                      <IconTile icon={look.icon} tone={look.tone} className="size-9" iconClassName="size-[18px]" />
+                      <look.icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                       <div className="min-w-0 flex-1">
-                        <div className="flex justify-between gap-2"><span className="font-medium">{m.label}</span><span className="font-semibold tabular">{money(m.amount)}</span></div>
-                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                          <div className="h-full rounded-full bg-primary/70" style={{ width: `${pct}%` }} />
+                        <div className="flex justify-between gap-2"><span>{m.label}</span><span className="font-medium tabular">{money(m.amount)}</span></div>
+                        <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-primary/60" style={{ width: `${pct}%` }} />
                         </div>
                       </div>
                     </li>
@@ -219,10 +218,10 @@ export default function FinancePage() {
   );
 }
 
-const METHOD_LOOK: Record<string, { icon: LucideIcon; tone: Tone }> = {
-  pix: { icon: QrCode, tone: "primary" },
-  cash: { icon: Banknote, tone: "amber" },
-  credit_card: { icon: CreditCard, tone: "violet" },
-  debit_card: { icon: CreditCard, tone: "sky" },
-  other: { icon: Wallet, tone: "zinc" },
+const METHOD_LOOK: Record<string, { icon: LucideIcon }> = {
+  pix: { icon: QrCode },
+  cash: { icon: Banknote },
+  credit_card: { icon: CreditCard },
+  debit_card: { icon: CreditCard },
+  other: { icon: Wallet },
 };

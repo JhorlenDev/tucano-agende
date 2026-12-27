@@ -39,7 +39,7 @@ export function ScrollRow({ children, className, label }: { children: React.Reac
   const mask = `linear-gradient(to right, ${edges.left ? `transparent, black ${fade}` : "black, black"}, ${edges.right ? `black calc(100% - ${fade}), transparent` : "black, black"})`;
 
   return (
-    <div className="relative">
+    <div className="relative min-w-0">
       <div ref={ref} onScroll={update} role="group" aria-label={label}
         style={{ maskImage: mask, WebkitMaskImage: mask }}
         className={cn("flex overflow-x-auto scrollbar-none", className)}>

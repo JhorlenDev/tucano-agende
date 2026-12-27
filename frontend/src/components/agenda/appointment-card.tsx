@@ -2,7 +2,7 @@
 
 import { CheckCircle2, CircleDollarSign, Globe, LogIn, Play, Square, Timer } from "lucide-react";
 
-import { PaymentBadge, STATUS_DOT, StatusBadge } from "@/components/shared/status-badge";
+import { STATUS_DOT, STATUS_LABEL } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { money, timeOf } from "@/lib/format";
 import type { Appointment } from "@/lib/types";
@@ -51,13 +51,13 @@ export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = 
   // Situação do pagamento só importa depois do atendimento (ou se já houve pagamento).
   const showPay = showMoney && !muted && (appt.status === "completed" || appt.payment_status !== "pending");
 
+  const PAY_TEXT = { pending: "a receber", partial: "pagamento parcial", paid: "pago", refunded: "estornado" } as const;
   return (
-    <div className={cn("surface flex items-center gap-3 p-2.5 pr-3", appt.status === "in_progress" && "outline-2 outline-primary/40", muted && "opacity-55")}>
-      <button type="button" onClick={() => onOpen(appt)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Abrir agendamento de ${appt.customer.name}`}>
-        <div className={cn("relative w-14 shrink-0 overflow-hidden rounded-xl py-1.5 text-center leading-tight", appt.status === "in_progress" ? "bg-primary-soft" : "bg-muted")}>
-          <span className={cn("absolute inset-y-0 left-0 w-1", STATUS_DOT[appt.status])} aria-hidden />
-          <p className="text-[14px] font-bold tabular">{timeOf(appt.start_at, tz)}</p>
-          <p className="text-[11px] text-muted-foreground tabular">{timeOf(appt.end_at, tz)}</p>
+    <div className={cn("surface flex items-center gap-3 px-3.5 py-3", muted && "opacity-55")}>
+      <button type="button" onClick={() => onOpen(appt)} className="flex min-w-0 flex-1 items-center gap-3.5 text-left" aria-label={`Abrir agendamento de ${appt.customer.name}`}>
+        <div className="w-11 shrink-0 leading-tight">
+          <p className="text-[15px] font-semibold tabular">{timeOf(appt.start_at, tz)}</p>
+          <p className="text-[11.5px] text-muted-foreground tabular">{timeOf(appt.end_at, tz)}</p>
         </div>
         <div className="min-w-0 flex-1 leading-tight">
           <div className="flex items-baseline justify-between gap-2">
@@ -65,17 +65,20 @@ export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = 
               <span className="truncate">{appt.customer.name}</span>
               {appt.source === "online" && <Globe className="size-3 shrink-0 text-muted-foreground" aria-label="Agendado online" />}
             </p>
-            {showMoney && <span className="shrink-0 text-[13px] font-semibold tabular">{money(appt.total)}</span>}
+            {showMoney && <span className="shrink-0 text-[13.5px] font-medium tabular">{money(appt.total)}</span>}
           </div>
           <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
             {appt.services.join(" + ")}
             {showProfessional && <> · {appt.professional.name}</>}
           </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <p className="mt-1 flex items-center gap-1.5 text-[12px]">
+            <span className={cn("size-1.5 shrink-0 rounded-full", STATUS_DOT[appt.status])} aria-hidden />
             {appt.status === "in_progress" && appt.started_at ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary-soft-foreground"><Timer className="size-3" /><Elapsed since={appt.started_at} /></span>
-            ) : <StatusBadge status={appt.status} />}
-            {showPay && <PaymentBadge status={appt.payment_status} />}
+              <span className="inline-flex items-center gap-1 font-medium text-primary"><Timer className="size-3" />Em atendimento · <Elapsed since={appt.started_at} /></span>
+            ) : <span className={cn("font-medium text-foreground/70", appt.status === "cancelled" && "line-through")}>{STATUS_LABEL[appt.status]}</span>}
+            {showPay && (
+              <span className={cn("font-medium", appt.payment_status === "paid" ? "text-emerald-600" : appt.payment_status === "refunded" ? "text-red-600" : "text-amber-600")}>· {PAY_TEXT[appt.payment_status]}</span>
+            )}
           </p>
         </div>
       </button>

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { AgendaActionsProvider, useAgendaActions } from "@/components/agenda/agenda-actions";
 import { AppointmentCard, AppointmentList } from "@/components/agenda/appointment-card";
+import { filterByStatus, StatusFilter, type StatusGroup } from "@/components/agenda/status-filter";
 import { BlockTimeDialog, NewAppointmentDialog } from "@/components/agenda/dialogs";
 import { NativeSelect } from "@/components/shared/field";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
@@ -37,6 +38,7 @@ function AgendaContent() {
   const [prof, setProf] = useState("");
   const [status, setStatus] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [group, setGroup] = useState<StatusGroup>("all");
   const [newOpen, setNewOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const { open, quick, perms } = useAgendaActions();
@@ -101,8 +103,9 @@ function AgendaContent() {
   );
 
   const dayList = (d: string, showEmpty = true) => {
-    const items = byDay[d] ?? [];
+    const items = view === "day" ? filterByStatus(byDay[d] ?? [], group) : byDay[d] ?? [];
     const blocks = dayOffs(d);
+    if (view === "day" && group !== "all" && !items.length) return <p className="surface px-4 py-6 text-center text-[13px] text-muted-foreground">Nenhum agendamento nesta situação.</p>;
     if (!items.length && !blocks.length) return showEmpty ? <EmptyState title="Agenda livre" description="Nenhum agendamento para este dia." /> : null;
     return (
       <div className="grid gap-2">
@@ -117,9 +120,9 @@ function AgendaContent() {
   };
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold tracking-tight">Agenda</h1>
+        <h1 className="font-heading text-[24px] font-extrabold tracking-[-0.01em]">Agenda</h1>
         <div className="flex gap-2">
           {can("agenda.manage") && !readOnly && <Button onClick={() => setNewOpen(true)}><CalendarPlus /> Agendar</Button>}
           {(can("availability.manage_own") || can("availability.manage_all")) && !readOnly && (
@@ -161,6 +164,7 @@ function AgendaContent() {
       </div>
 
       <p className="text-[13px] font-medium text-muted-foreground first-letter:uppercase">{title}</p>
+      {view === "day" && (byDay[date]?.length ?? 0) > 0 && <StatusFilter items={byDay[date] ?? []} value={group} onChange={setGroup} className="-mt-1.5" />}
 
       {appts.error ? <ErrorState error={appts.error} onRetry={() => appts.refetch()} /> : appts.isLoading ? <ListSkeleton rows={5} /> : (
         <>
