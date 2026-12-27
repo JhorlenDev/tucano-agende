@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/shared/field";
+import { PasswordInput } from "@/components/shared/password-input";
 import { PageHeader, Section } from "@/components/shared/page-header";
 import { Spinner } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
@@ -40,8 +41,8 @@ export default function ProfilePage() {
       </Section>
       <Section title="Alterar senha" description="Você precisará entrar novamente depois.">
         <div className="grid gap-3">
-          <Field label="Senha atual" htmlFor="pf-cur"><Input id="pf-cur" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
-          <Field label="Nova senha" htmlFor="pf-new" hint="Mínimo de 8 caracteres"><Input id="pf-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+          <Field label="Senha atual" htmlFor="pf-cur"><PasswordInput id="pf-cur" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
+          <Field label="Nova senha" htmlFor="pf-new" hint="Mínimo de 8 caracteres"><PasswordInput id="pf-new" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
           <Button className="justify-self-end" disabled={busy === "s" || !current || next.length < 8} onClick={async () => {
             setBusy("s");
             try { await api("/auth/change-password/", { body: { current_password: current, new_password: next } }); toast.success("Senha alterada. Entre novamente."); qc.clear(); router.replace("/entrar"); }

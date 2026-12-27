@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Field } from "@/components/shared/field";
+import { PasswordInput } from "@/components/shared/password-input";
 import { Spinner } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,22 +46,22 @@ function LoginForm() {
   });
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+    <form onSubmit={onSubmit} className="grid gap-4 [&_input:not([type=checkbox])]:h-11" noValidate>
       <div>
-        <h1 className="text-lg font-semibold">Entrar</h1>
-        <p className="text-[13px] text-muted-foreground">Acesse o painel do seu negócio.</p>
+        <h1 className="text-2xl font-bold tracking-tight">Que bom te ver</h1>
+        <p className="mt-1 text-[14px] text-muted-foreground">Entre para acessar a agenda do seu negócio.</p>
       </div>
       {error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-[13px] text-destructive">{error}</p>}
       <Field label="E-mail" htmlFor="email" error={formState.errors.email?.message}>
         <Input id="email" type="email" autoComplete="email" inputMode="email" {...register("email")} aria-invalid={!!formState.errors.email} />
       </Field>
       <Field label="Senha" htmlFor="password" error={formState.errors.password?.message}>
-        <Input id="password" type="password" autoComplete="current-password" {...register("password")} aria-invalid={!!formState.errors.password} />
+        <PasswordInput id="password" autoComplete="current-password" {...register("password")} aria-invalid={!!formState.errors.password} />
       </Field>
-      <Button type="submit" size="lg" disabled={formState.isSubmitting}>
+      <Button type="submit" size="lg" className="mt-1 h-11 rounded-xl text-[15px]" disabled={formState.isSubmitting}>
         {formState.isSubmitting && <Spinner />} Entrar
       </Button>
-      <p className="text-center text-[13px] text-muted-foreground">
+      <p className="border-t pt-4 text-center text-[13px] text-muted-foreground">
         Ainda não tem conta? <Link href="/criar-conta" className="font-medium text-primary hover:underline">Criar conta grátis</Link>
       </p>
     </form>

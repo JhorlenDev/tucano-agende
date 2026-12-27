@@ -8,7 +8,7 @@ test("novo negócio: cria conta, configura e recebe link exclusivo", async ({ pa
   await page.goto("/criar-conta");
   await page.getByLabel("Seu nome").fill("Maria Teste");
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill("SenhaForte#2026");
+  await page.getByLabel("Senha", { exact: true }).fill("SenhaForte#2026");
   await page.getByRole("checkbox").click();
   await page.getByRole("button", { name: "Criar conta" }).click();
   await page.waitForURL(/\/onboarding/);

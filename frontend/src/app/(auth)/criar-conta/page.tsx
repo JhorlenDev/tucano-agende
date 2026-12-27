@@ -9,6 +9,7 @@ import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Field } from "@/components/shared/field";
+import { PasswordInput } from "@/components/shared/password-input";
 import { Spinner } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -52,10 +53,10 @@ export default function RegisterPage() {
   });
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+    <form onSubmit={onSubmit} className="grid gap-4 [&_input:not([type=checkbox])]:h-11" noValidate>
       <div>
-        <h1 className="text-lg font-semibold">Criar conta</h1>
-        <p className="text-[13px] text-muted-foreground">14 dias grátis. Sem cartão de crédito.</p>
+        <h1 className="text-2xl font-bold tracking-tight">Crie sua conta</h1>
+        <p className="mt-1 text-[14px] text-muted-foreground">14 dias grátis, sem cartão de crédito.</p>
       </div>
       {error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-[13px] text-destructive">{error}</p>}
       <Field label="Seu nome" htmlFor="full_name" error={formState.errors.full_name?.message}>
@@ -71,7 +72,7 @@ export default function RegisterPage() {
         )} />
       </Field>
       <Field label="Senha" htmlFor="password" error={formState.errors.password?.message} hint="Mínimo de 8 caracteres.">
-        <Input id="password" type="password" autoComplete="new-password" {...register("password")} aria-invalid={!!formState.errors.password} />
+        <PasswordInput id="password" autoComplete="new-password" {...register("password")} aria-invalid={!!formState.errors.password} />
       </Field>
       <Controller control={control} name="accept_terms" render={({ field, fieldState }) => (
         <div>
@@ -83,10 +84,10 @@ export default function RegisterPage() {
           {fieldState.error && <p role="alert" className="mt-1 text-xs text-destructive">{fieldState.error.message}</p>}
         </div>
       )} />
-      <Button type="submit" size="lg" disabled={formState.isSubmitting}>
+      <Button type="submit" size="lg" className="mt-1 h-11 rounded-xl text-[15px]" disabled={formState.isSubmitting}>
         {formState.isSubmitting && <Spinner />} Criar conta
       </Button>
-      <p className="text-center text-[13px] text-muted-foreground">
+      <p className="border-t pt-4 text-center text-[13px] text-muted-foreground">
         Já tem conta? <Link href="/entrar" className="font-medium text-primary hover:underline">Entrar</Link>
       </p>
     </form>

@@ -21,7 +21,7 @@ export async function login(page: Page, email: string, password = PASSWORD) {
   for (let attempt = 0; ; attempt++) {
     await page.goto("/entrar");
     await page.getByLabel("E-mail").fill(email);
-    await page.getByLabel("Senha").fill(password);
+    await page.getByLabel("Senha", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Entrar" }).click();
     const throttled = page.getByText(/Muitas tentativas seguidas/);
     await page.waitForURL(/\/(painel|plataforma|onboarding)/, { timeout: 15_000 }).catch(() => undefined);
