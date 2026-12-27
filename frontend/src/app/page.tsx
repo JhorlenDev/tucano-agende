@@ -52,24 +52,24 @@ export default async function Landing() {
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-primary-soft/70 via-primary-soft/20 to-background" />
           <div aria-hidden className="pointer-events-none absolute -top-40 -right-32 -z-10 size-[28rem] rounded-full bg-primary/10 blur-3xl" />
           <div aria-hidden className="pointer-events-none absolute top-60 -left-40 -z-10 size-80 rounded-full bg-amber-200/30 blur-3xl" />
-          <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 pt-7 pb-10 md:grid-cols-[1.1fr_1fr] md:gap-12 md:pt-20 md:pb-24">
+          <div className="mx-auto grid max-w-6xl items-center gap-7 px-4 pt-3 pb-8 md:grid-cols-[1.1fr_1fr] md:gap-12 md:pt-20 md:pb-24">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-background/80 px-3 py-1 text-[12px] font-medium text-primary shadow-sm ring-1 ring-primary/15">
-                <Sparkles className="size-3.5" /> Barbearias, salões, manicures e estética
+              <span className="inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-0.5 text-[11px] font-medium text-primary shadow-sm ring-1 ring-primary/15">
+                <Sparkles className="size-3" /> Barbearias, salões, manicures e estética
               </span>
-              <h1 className="mt-4 text-[34px] leading-[1.08] font-extrabold tracking-tight text-balance sm:text-5xl">
+              <h1 className="mt-2.5 text-[26px] leading-[1.12] font-extrabold tracking-tight text-balance sm:text-5xl">
                 Seus clientes agendam sozinhos. <span className="text-primary">Você cuida do que importa.</span>
               </h1>
-              <p className="mt-3 max-w-lg text-[15.5px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-muted-foreground sm:text-[15.5px]">
                 Uma página de agendamento só do seu negócio, agenda do dia, clientes e financeiro. Tudo no celular, sem complicação.
               </p>
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-                <Button size="lg" className="h-12 rounded-xl px-5 text-[15px] shadow-lg shadow-primary/20" render={<Link href="/criar-conta" />}>
-                  Começar teste grátis <ArrowRight className="size-4" />
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:flex">
+                <Button size="lg" className="h-11 rounded-xl px-5 text-[14.5px] shadow-lg shadow-primary/20" render={<Link href="/criar-conta" />}>
+                  Começar grátis <ArrowRight className="size-4" />
                 </Button>
-                <Button size="lg" variant="outline" className="h-12 rounded-xl bg-background/70 px-5 text-[15px]" render={<Link href="/entrar" />}>Já tenho conta</Button>
+                <Button size="lg" variant="outline" className="h-11 rounded-xl bg-background/70 px-5 text-[14.5px]" render={<Link href="/entrar" />}>Já tenho conta</Button>
               </div>
-              <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-muted-foreground">
+              <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
                 {["14 dias grátis", "Sem cartão de crédito", "Cancele quando quiser"].map((t) => (
                   <li key={t} className="inline-flex items-center gap-1.5"><Check className="size-3.5 text-primary" />{t}</li>
                 ))}
@@ -172,8 +172,8 @@ export default async function Landing() {
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[oklch(0.38_0.09_170)] px-6 py-9 text-center md:py-12 text-primary-foreground sm:px-12">
             <div aria-hidden className="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full bg-white/10 blur-2xl" />
             <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-10 size-72 rounded-full bg-amber-300/20 blur-3xl" />
-            <h2 className="relative text-3xl font-extrabold tracking-tight">Seu tempo. Seu negócio.</h2>
-            <p className="relative mx-auto mt-2 max-w-md text-[15px] text-white/80">Comece hoje e receba o primeiro agendamento online ainda esta semana.</p>
+            <h2 className="relative text-2xl font-extrabold tracking-tight sm:text-3xl">Seu tempo. Seu negócio.</h2>
+            <p className="relative mx-auto mt-2 max-w-md text-[14px] text-white/80">Comece hoje e receba o primeiro agendamento online ainda esta semana.</p>
             <Button size="lg" variant="secondary" className="relative mt-6 h-12 rounded-xl bg-white px-6 text-[15px] text-primary hover:bg-white/90" render={<Link href="/criar-conta" />}>
               Criar minha conta grátis <ArrowRight className="size-4" />
             </Button>
@@ -188,9 +188,9 @@ export default async function Landing() {
 function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
   return (
     <div className="text-center">
-      <p className="text-[12px] font-semibold tracking-wider text-primary uppercase">{eyebrow}</p>
-      <h2 className="mt-1.5 text-[26px] font-bold tracking-tight text-balance sm:text-3xl">{title}</h2>
-      {text && <p className="mt-2 text-[14px] text-muted-foreground">{text}</p>}
+      <p className="text-[11px] font-semibold tracking-wider text-primary uppercase">{eyebrow}</p>
+      <h2 className="mt-1 text-[22px] font-bold tracking-tight text-balance sm:text-3xl">{title}</h2>
+      {text && <p className="mt-1.5 text-[13px] text-muted-foreground">{text}</p>}
     </div>
   );
 }
@@ -215,7 +215,7 @@ function PhoneMock() {
     <div className="relative mx-auto w-full max-w-[300px]" aria-hidden>
       <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-gradient-to-tr from-primary/20 to-amber-200/30 blur-2xl" />
       <div className="rounded-[2.6rem] bg-zinc-900 p-2 shadow-2xl shadow-primary/20">
-        <div className="relative overflow-hidden rounded-[2.1rem] bg-muted/60">
+        <div className="relative overflow-hidden rounded-[2.1rem] bg-[oklch(0.97_0.008_165)]">
           <div className="absolute top-2 left-1/2 h-5 w-20 -translate-x-1/2 rounded-full bg-zinc-900" />
           <div className="px-3.5 pt-10 pb-3">
             <div className="surface p-3">

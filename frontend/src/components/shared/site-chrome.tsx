@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-black/[0.04] bg-background/75 backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
-        <Link href="/" aria-label="Tucano Agende — início"><Logo /></Link>
+      <div className="mx-auto flex h-12 max-w-6xl items-center gap-2 px-4 md:h-14">
+        <Link href="/" aria-label="Tucano Agende — início"><Logo className="[&_svg]:size-6 md:[&_svg]:size-7" /></Link>
         <nav className="ml-auto flex items-center gap-1" aria-label="Principal">
           <Link href="/#recursos" className="hidden rounded-full px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:inline">Recursos</Link>
           <Link href="/#planos" className="hidden rounded-full px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:inline">Planos</Link>
