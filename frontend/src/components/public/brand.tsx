@@ -2,6 +2,7 @@
 
 import { Globe, MapPin, MessageCircle, Star } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 
 import { LogoMark } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,14 @@ export function BrandScope({ color, children, className }: { color?: string; chi
     "--primary-soft": `color-mix(in oklab, ${c} 12%, white)`,
     "--primary-soft-foreground": `color-mix(in oklab, ${c} 80%, black)`,
   } as React.CSSProperties;
+  // Janelas e gavetas abrem fora desta div (portal no <body>): aplica a cor também lá enquanto a página estiver aberta.
+  useEffect(() => {
+    const body = document.body.style;
+    const entries = Object.entries(style) as [string, string][];
+    const previous = entries.map(([k]) => [k, body.getPropertyValue(k)] as const);
+    entries.forEach(([k, v]) => body.setProperty(k, v));
+    return () => previous.forEach(([k, v]) => (v ? body.setProperty(k, v) : body.removeProperty(k)));
+  }, [c]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div style={style} className={className}>{children}</div>;
 }
 

@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft, CalendarCheck, CalendarPlus, Check, ChevronRight, Clock, MessageCircle, Search, Share2, Star, UserRound, Users,
+  ArrowLeft, CalendarCheck, CalendarPlus, Check, ChevronRight, ChevronUp, Clock, MessageCircle, Search, Share2, Star, Trash2, UserRound, Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -72,6 +72,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
   const qc = useQueryClient();
   const [step, setStep] = useState<Step>("services");
   const [serviceIds, setServiceIds] = useState<string[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
   const [professional, setProfessional] = useState<string | null>(null);
   const [skippedProfessional, setSkippedProfessional] = useState(false);
   const today = isoDate(new Date(), tenant.timezone);
@@ -441,12 +442,16 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
       {(step === "services" && tab === "services" && serviceIds.length > 0) || (step === "time" && slot) || step === "details" ? (
         <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+2.75rem)] z-20">
           <div className="glass mx-auto flex max-w-2xl items-center gap-3 rounded-[26px] py-2.5 pr-2.5 pl-5">
-            <div className="min-w-0 flex-1 text-[12.5px]">
-              <p className="text-[14px] font-bold tabular">{money(totalPrice)} <span className="font-normal text-muted-foreground">· {minutes(totalMin)}</span></p>
-              <p className="truncate text-muted-foreground">
-                {step === "services" ? `${serviceIds.length} serviço(s)` : slot ? `${timeOf(slot, tenant.timezone)} · ${longDay(slot, tenant.timezone)}` : ""}
+            <button type="button" onClick={() => setCartOpen(true)} aria-haspopup="dialog"
+              className="-my-1 -ml-2 min-w-0 flex-1 rounded-2xl px-2 py-1 text-left text-[12.5px] transition-colors hover:bg-foreground/5 active:bg-foreground/5">
+              <p className="flex items-center gap-1 text-[14px] font-bold tabular">
+                {money(totalPrice)} <span className="font-normal text-muted-foreground">· {minutes(totalMin)}</span>
+                <ChevronUp aria-hidden className="size-4 text-muted-foreground" />
               </p>
-            </div>
+              <p className="truncate text-muted-foreground">
+                {step === "services" ? `${serviceIds.length} ${serviceIds.length === 1 ? "serviço" : "serviços"} · ver itens` : slot ? `${timeOf(slot, tenant.timezone)} · ${longDay(slot, tenant.timezone)}` : `${serviceIds.length} ${serviceIds.length === 1 ? "serviço" : "serviços"}`}
+              </p>
+            </button>
             {step === "services" && <Button size="lg" onClick={goProfessionals}>Continuar <ChevronRight /></Button>}
             {step === "time" && <Button size="lg" onClick={() => setStep("details")}>Continuar <ChevronRight /></Button>}
             {step === "details" && <Button size="lg" disabled={busy} onClick={submit}>{busy && <Spinner />} Confirmar agendamento</Button>}
@@ -454,6 +459,48 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
         </div>
       ) : null}
 
+      <ResponsiveDialog open={cartOpen && selected.length > 0} onOpenChange={setCartOpen} title="Serviços escolhidos"
+        description={step === "services" ? "Confira e remova o que não quiser." : undefined}>
+        <ul className="divide-y divide-foreground/5">
+          {selected.map((s) => {
+            const Icon = serviceIcon(s.name, s.category);
+            return (
+              <li key={s.id} className="flex items-center gap-3 py-3">
+                {s.image ? <img src={s.image} alt="" className="size-11 shrink-0 rounded-xl object-cover" /> : (
+                  <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary"><Icon className="size-5" strokeWidth={1.75} /></span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14.5px] font-semibold">{s.name}</p>
+                  <p className="text-[12.5px] text-muted-foreground"><Clock className="mr-1 inline size-3" />{minutes(s.duration_minutes)}</p>
+                </div>
+                <span className="text-[14px] font-semibold tabular">{money(s.price)}</span>
+                {step === "services" && (
+                  <Button variant="ghost" size="icon" aria-label={`Remover ${s.name}`} className="text-muted-foreground hover:text-destructive"
+                    onClick={() => setServiceIds(serviceIds.filter((x) => x !== s.id))}>
+                    <Trash2 />
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="mt-1 flex items-center justify-between border-t border-foreground/10 pt-3">
+          <span className="text-[13px] text-muted-foreground">Total · {minutes(totalMin)}</span>
+          <span className="text-[17px] font-bold tabular">{money(totalPrice)}</span>
+        </div>
+        <div className="mt-4 grid gap-2">
+          {step === "services" ? (
+            <>
+              <Button size="lg" onClick={() => { setCartOpen(false); goProfessionals(); }}>Continuar <ChevronRight /></Button>
+              <Button variant="ghost" onClick={() => setCartOpen(false)}>Adicionar mais serviços</Button>
+            </>
+          ) : (
+            <Button variant="outline" size="lg" onClick={() => { setCartOpen(false); setSlot(null); setProfessional(null); setStep("services"); }}>
+              Alterar serviços
+            </Button>
+          )}
+        </div>
+      </ResponsiveDialog>
       <LookupDialog open={lookup} onOpenChange={setLookup} slug={slug} />
       <PublicFooter />
     </div>
