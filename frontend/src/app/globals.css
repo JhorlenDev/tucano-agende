@@ -219,3 +219,7 @@
 html[data-kb] .hide-on-kb {
   display: none;
 }
+/* Ação principal (ex.: Confirmar agendamento) continua à vista, logo acima do teclado. */
+html[data-kb] .kb-lift {
+  bottom: calc(var(--kb-inset, 0px) + 0.5rem);
+}
