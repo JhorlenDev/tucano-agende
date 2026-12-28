@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft, CalendarCheck, CalendarPlus, Check, ChevronRight, ChevronUp, Clock, MessageCircle, Search, Share2, Star, Trash2, UserRound, Users,
+  ArrowLeft, CalendarCheck, CalendarPlus, Check, ChevronRight, ChevronUp, Clock, MessageCircle, QrCode, Search, Share2, Star, Trash2, UserRound, Users, XCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,11 +26,12 @@ import { avatarColors } from "@/components/shared/visual";
 import { cn } from "@/lib/utils";
 
 import { BrandScope, PublicFooter, TenantHeader } from "./brand";
+import { DepositPay } from "./deposit-pay";
 import { DayStrip } from "./day-strip";
 import { serviceIcon } from "./service-icon";
 import { AboutTab, PortfolioTab, type PublicTab, PublicTabs, ReviewsTab } from "./showcase";
 import {
-  type PublicAppointment, type PublicProfessional, type PublicService, type PublicTenant, saveBooking, savedBookings,
+  type PublicAppointment, type PublicProfessional, type PublicService, type PublicTenant, saveBooking, savedBookings, tokenFor,
 } from "./types";
 
 type Step = "services" | "professional" | "time" | "details" | "done";
@@ -224,7 +225,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
 
   const profName = professional && professional !== ANY ? profsQ.data?.find((p) => p.id === professional)?.name : null;
 
-  if (step === "done" && result) return <Receipt tenant={tenant} appt={result} onNew={() => {
+  if (step === "done" && result) return <Receipt tenant={tenant} appt={result} onUpdate={setResult} onNew={() => {
     setResult(null); setServiceIds([]); setProfessional(null); setSlot(null); setDate(null); setStep("services");
   }} />;
 
@@ -414,6 +415,15 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
               <p className="text-muted-foreground">{profName ? `com ${profName}` : "Profissional definido automaticamente"} · {minutes(totalMin)}</p>
               <p className="mt-1 font-semibold tabular">{money(totalPrice)}</p>
             </div>
+            {tenant.booking.deposit && totalPrice > 0 && (
+              <div className="flex items-start gap-3 rounded-2xl bg-primary-soft p-3.5 text-[13px] text-primary-soft-foreground">
+                <QrCode className="mt-0.5 size-5 shrink-0" />
+                <p>
+                  Para garantir o horário, é cobrado um <b>sinal de {money(depositOf(totalPrice, tenant.booking.deposit.percent))}</b> ({tenant.booking.deposit.percent}%) via Pix.
+                  Você terá {tenant.booking.deposit.hold_minutes} minutos para pagar. O restante é pago no atendimento.
+                </p>
+              </div>
+            )}
             <h2 id="h-details" className="font-heading text-[18px] font-bold">Seus dados</h2>
             <div className="grid gap-3">
               <Field label="Nome" htmlFor="b-name" error={errors.name}>
@@ -455,7 +465,7 @@ function Flow({ tenant }: { tenant: PublicTenant }) {
             </button>
             {step === "services" && <Button size="lg" onClick={goProfessionals}>Continuar <ChevronRight /></Button>}
             {step === "time" && <Button size="lg" onClick={() => setStep("details")}>Continuar <ChevronRight /></Button>}
-            {step === "details" && <Button size="lg" disabled={busy} onClick={submit}>{busy && <Spinner />} Confirmar agendamento</Button>}
+            {step === "details" && <Button size="lg" disabled={busy} onClick={submit}>{busy && <Spinner />} {tenant.booking.deposit && totalPrice > 0 ? "Reservar e pagar sinal" : "Confirmar agendamento"}</Button>}
           </div>
         </div>
       ) : null}
@@ -558,7 +568,16 @@ export function icsUrl(slug: string, code: string, token?: string | null, phone?
   return `/api/v1/public/${slug}/appointments/${code}/calendar.ics?${q}`;
 }
 
-function Receipt({ tenant, appt, onNew }: { tenant: PublicTenant; appt: PublicAppointment; onNew: () => void }) {
+function depositOf(total: number, percent: number) {
+  return Math.max(Math.round(total * percent) / 100, 0.01);
+}
+
+function Receipt({ tenant, appt, onNew, onUpdate }: {
+  tenant: PublicTenant; appt: PublicAppointment; onNew: () => void; onUpdate: (a: PublicAppointment) => void;
+}) {
+  const creds = useMemo(() => ({ token: appt.token ?? tokenFor(tenant.slug, appt.code) ?? undefined }), [appt.token, appt.code, tenant.slug]);
+  const awaitingDeposit = appt.deposit?.status === "awaiting" || appt.deposit?.status === "reported";
+  const lostDeposit = appt.deposit?.status === "expired";
   const tz = tenant.timezone;
   const manageUrl = typeof window !== "undefined" ? `${window.location.origin}/agendar/${tenant.slug}/agendamento/${appt.code}` : "";
   const shareText = `Agendei ${appt.services.map((s) => s.name).join(" + ")} em ${tenant.name}: ${longDay(appt.start_at, tz)} às ${timeOf(appt.start_at, tz)}. Código ${appt.code}.`;
@@ -568,12 +587,20 @@ function Receipt({ tenant, appt, onNew }: { tenant: PublicTenant; appt: PublicAp
       <TenantHeader tenant={tenant} compact />
       <main className="mx-auto mt-4 max-w-2xl px-4">
         <div className="surface mt-2 p-6 text-center">
-          <span className="mx-auto grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg ring-8 ring-primary-soft"><Check className="size-8" strokeWidth={2.5} /></span>
-          <h2 className="mt-4 font-heading text-[22px] font-extrabold">{pending ? "Pedido de agendamento enviado!" : "Agendamento confirmado!"}</h2>
-          {pending && <p className="mt-1 text-[13px] text-muted-foreground">O estabelecimento vai confirmar seu horário em breve.</p>}
+          <span className={cn("mx-auto grid size-16 place-items-center rounded-full shadow-lg ring-8",
+            lostDeposit ? "bg-red-500 text-white ring-red-100" : awaitingDeposit ? "bg-amber-400 text-amber-950 ring-amber-100" : "bg-primary text-primary-foreground ring-primary-soft")}>
+            {lostDeposit ? <XCircle className="size-8" strokeWidth={2.5} /> : awaitingDeposit ? <Clock className="size-8" strokeWidth={2.5} /> : <Check className="size-8" strokeWidth={2.5} />}
+          </span>
+          <h2 className="mt-4 font-heading text-[22px] font-extrabold">
+            {lostDeposit ? "Horário liberado" : awaitingDeposit ? "Horário reservado!" : pending ? "Pedido de agendamento enviado!" : "Agendamento confirmado!"}
+          </h2>
+          {awaitingDeposit && <p className="mt-1 text-[13px] text-muted-foreground">Falta só o sinal via Pix para confirmar.</p>}
+          {pending && !awaitingDeposit && !lostDeposit && <p className="mt-1 text-[13px] text-muted-foreground">O estabelecimento vai confirmar seu horário em breve.</p>}
           <p className="mt-3 text-[12px] text-muted-foreground">Código do agendamento</p>
           <p className="font-mono text-2xl font-semibold tracking-[0.2em]" data-testid="booking-code">{appt.code}</p>
         </div>
+
+        {appt.deposit && <div className="mt-3"><DepositPay slug={tenant.slug} appt={appt} creds={creds} onUpdate={onUpdate} /></div>}
 
         <dl className="mt-3 divide-y overflow-hidden surface text-[13.5px]">
           <Row label="Data"><span className="first-letter:uppercase">{longDay(appt.start_at, tz)}</span></Row>

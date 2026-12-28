@@ -134,6 +134,10 @@ def create_appointment(
     subtotal = sum((s.price for s in services), ZERO)
     cfg = engine.get_booking_settings(tenant)
     status = S.PENDING if (public and cfg.require_manual_confirmation) else S.CONFIRMED
+    deposit = ZERO
+    if public and cfg.deposit_active and subtotal > ZERO:
+        deposit = max((subtotal * cfg.deposit_percent / Decimal(100)).quantize(Decimal("0.01")), Decimal("0.01"))
+        status = S.PENDING  # só vale depois que o sinal for conferido
 
     token = generate_token() if public else None
     appt = Appointment(
@@ -154,6 +158,10 @@ def create_appointment(
         public_token_hash=hash_token(token) if token else "",
         created_by=actor if actor and getattr(actor, "is_authenticated", False) else None,
     )
+    if deposit > ZERO:
+        appt.deposit_amount = deposit
+        appt.deposit_status = Appointment.DepositStatus.AWAITING
+        appt.deposit_due_at = timezone.now() + timedelta(minutes=cfg.deposit_hold_minutes)
     _save_guarded(appt)
     AppointmentItem.objects.bulk_create(
         [
@@ -201,6 +209,16 @@ def transition(appt: Appointment, action: str, *, actor=None, actor_type="user",
     elif action == "cancel":
         appt.cancelled_at = now
         appt.cancel_reason = reason[:300]
+
+    D = Appointment.DepositStatus
+    if action == "cancel" and appt.deposit_status == D.CONFIRMED:
+        appt.deposit_status = D.REFUND_PENDING  # o estabelecimento decide: devolver ou reter
+    elif action == "no_show" and appt.deposit_status == D.CONFIRMED:
+        appt.deposit_status = D.FORFEITED  # falta: o sinal fica com o estabelecimento
+    elif action == "confirm" and appt.deposit_status in (D.AWAITING, D.REPORTED):
+        appt.deposit_status = D.NONE  # confirmado sem exigir o sinal (decisão do estabelecimento)
+    elif action == "cancel" and appt.deposit_status in (D.AWAITING, D.REPORTED):
+        appt.deposit_status = D.EXPIRED if actor_type == "system" else D.NONE
 
     appt.status = target
     appt.save()
@@ -418,3 +436,82 @@ def refund_payment(payment, *, actor=None, reason: str = ""):
         recompute_payment_status(appt)
         log_event(appt, "refund", actor=actor, reason=reason, data={"payment_id": str(payment.pk), "amount": str(payment.amount)})
     return payment
+
+
+# ---------------------------------------------------------------- sinal (Pix)
+@transaction.atomic
+def report_deposit(appt: Appointment) -> Appointment:
+    """Cliente avisa que pagou o sinal. O horário continua reservado até o estabelecimento conferir."""
+    appt = _lock(appt)
+    D = Appointment.DepositStatus
+    if appt.deposit_status == D.REPORTED:
+        return appt
+    if appt.deposit_status != D.AWAITING or appt.status != S.PENDING:
+        raise BusinessRuleError("Este agendamento não está aguardando sinal.", status_code=409)
+    appt.deposit_status = D.REPORTED
+    appt.deposit_reported_at = timezone.now()
+    appt.save(update_fields=["deposit_status", "deposit_reported_at", "updated_at"])
+    log_event(appt, "deposit_reported", actor_type="customer", data={"amount": str(appt.deposit_amount)})
+    return appt
+
+
+@transaction.atomic
+def confirm_deposit(appt: Appointment, *, actor=None) -> Appointment:
+    """Estabelecimento conferiu o Pix: registra o sinal no financeiro e confirma o horário."""
+    from apps.finance.models import Payment
+
+    appt = _lock(appt)
+    D = Appointment.DepositStatus
+    if appt.deposit_status not in (D.AWAITING, D.REPORTED) or appt.status != S.PENDING:
+        raise BusinessRuleError("Este agendamento não está aguardando sinal.", status_code=409)
+    Payment.objects.create(
+        tenant=appt.tenant, appointment=appt, method="pix", amount=appt.deposit_amount, paid_at=timezone.now(),
+        notes="Sinal do agendamento (Pix)", received_by=actor, is_deposit=True,
+    )
+    previous = appt.status
+    appt.deposit_status = D.CONFIRMED
+    appt.status = S.CONFIRMED
+    recompute_payment_status(appt, save=False)
+    appt.save()
+    log_event(appt, "deposit_confirmed", actor=actor, from_status=previous, to_status=appt.status,
+              data={"amount": str(appt.deposit_amount)})
+    _notify(appt.pk, "confirmed")
+    return appt
+
+
+@transaction.atomic
+def settle_cancelled_deposit(appt: Appointment, *, refund: bool, actor=None, reason: str = "") -> Appointment:
+    """Depois de um cancelamento com sinal pago: devolver (estorna o pagamento) ou reter."""
+    from apps.finance.models import Payment
+
+    appt = _lock(appt)
+    D = Appointment.DepositStatus
+    if appt.deposit_status != D.REFUND_PENDING:
+        raise BusinessRuleError("Não há sinal pendente de devolução neste agendamento.", status_code=409)
+    if refund:
+        for p in appt.payments.filter(is_deposit=True, status=Payment.Status.CONFIRMED):
+            refund_payment(p, actor=actor, reason=reason or "Devolução do sinal")
+        appt.refresh_from_db()
+        appt.deposit_status = D.REFUNDED
+    else:
+        appt.deposit_status = D.FORFEITED
+    appt.save(update_fields=["deposit_status", "updated_at"])
+    log_event(appt, "deposit_refunded" if refund else "deposit_kept", actor=actor, reason=reason)
+    return appt
+
+
+def expire_unpaid_deposits() -> int:
+    """Cancela reservas cujo sinal não foi pago no prazo (quem avisou que pagou fica para conferência)."""
+    now = timezone.now()
+    D = Appointment.DepositStatus
+    ids = list(Appointment.objects.filter(status=S.PENDING, deposit_status=D.AWAITING, deposit_due_at__lt=now)
+               .values_list("pk", flat=True)[:500])
+    count = 0
+    for pk in ids:
+        appt = Appointment.objects.get(pk=pk)
+        try:
+            transition(appt, "cancel", actor_type="system", reason="Sinal não pago no prazo")
+            count += 1
+        except BusinessRuleError:
+            continue
+    return count

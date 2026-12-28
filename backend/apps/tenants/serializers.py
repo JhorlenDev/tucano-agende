@@ -71,6 +71,27 @@ class BookingSettingsSerializer(serializers.ModelSerializer):
         model = BookingSettings
         exclude = ["id", "tenant", "created_at", "updated_at"]
 
+    def validate(self, attrs):
+        from apps.core.pix import validate_key
+
+        merged = {f: attrs.get(f, getattr(self.instance, f, None)) for f in (
+            "deposit_enabled", "pix_key_type", "pix_key", "pix_holder_name", "pix_city")}
+        if merged["deposit_enabled"]:
+            errors = {}
+            if not merged["pix_key_type"]:
+                errors["pix_key_type"] = "Escolha o tipo da chave Pix."
+            else:
+                err = validate_key(merged["pix_key"] or "", merged["pix_key_type"])
+                if err:
+                    errors["pix_key"] = err
+            if not (merged["pix_holder_name"] or "").strip():
+                errors["pix_holder_name"] = "Informe o nome do titular (aparece para o cliente no Pix)."
+            if not (merged["pix_city"] or "").strip():
+                errors["pix_city"] = "Informe a cidade do titular."
+            if errors:
+                raise serializers.ValidationError(errors)
+        return attrs
+
 
 class BusinessHoursSerializer(TenantModelSerializer):
     class Meta:

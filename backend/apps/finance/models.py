@@ -31,6 +31,7 @@ class Payment(TenantModel):
     refunded_at = models.DateTimeField(null=True, blank=True)
     refunded_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     refund_reason = models.CharField(max_length=300, blank=True)
+    is_deposit = models.BooleanField("sinal do agendamento", default=False)
 
     class Meta:
         verbose_name = "pagamento"

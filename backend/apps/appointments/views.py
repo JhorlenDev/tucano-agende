@@ -26,6 +26,7 @@ from .serializers import (
     ReasonSerializer,
     RegisterPaymentsSerializer,
     RescheduleSerializer,
+    SettleDepositSerializer,
 )
 
 ACTION_PERMS = {
@@ -41,6 +42,8 @@ ACTION_PERMS = {
     "finish": "agenda.operate",
     "no_show": "agenda.operate",
     "payments": "finance.register_payment",
+    "confirm_deposit": "finance.register_payment",
+    "settle_deposit": "finance.register_payment",
 }
 
 
@@ -88,6 +91,8 @@ class AppointmentViewSet(
             qs = qs.filter(status__in=p["status"].split(","))
         if p.get("payment_status"):
             qs = qs.filter(payment_status__in=p["payment_status"].split(","))
+        if p.get("deposit_status"):
+            qs = qs.filter(deposit_status__in=p["deposit_status"].split(","))
         return qs
 
     def _ensure_can_act_on(self, appt_professional):
@@ -244,6 +249,26 @@ class AppointmentViewSet(
         s.is_valid(raise_exception=True)
         appt, _created = services.register_payments(appt, s.validated_data["payments"], actor=request.user)
         return Response(self._detail(appt), status=status.HTTP_201_CREATED)
+
+    @extend_schema(summary="Confirmar o sinal (Pix conferido)", request=None, responses=AppointmentDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="confirm-deposit")
+    def confirm_deposit(self, request, pk=None):
+        appt = self.get_object()
+        self._ensure_can_act_on(appt.professional)
+        appt = services.confirm_deposit(appt, actor=request.user)
+        return Response(self._detail(appt))
+
+    @extend_schema(summary="Sinal de agendamento cancelado: devolver ou reter", request=SettleDepositSerializer,
+                   responses=AppointmentDetailSerializer)
+    @action(detail=True, methods=["post"], url_path="settle-deposit")
+    def settle_deposit(self, request, pk=None):
+        appt = self.get_object()
+        self._ensure_can_act_on(appt.professional)
+        s = SettleDepositSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        appt = services.settle_cancelled_deposit(
+            appt, refund=s.validated_data["refund"], actor=request.user, reason=s.validated_data.get("reason", ""))
+        return Response(self._detail(appt))
 
     def check_permissions(self, request):
         # GET em /payments/ é leitura: não exige permissão de registrar

@@ -4,6 +4,7 @@ Não existe endpoint de listagem/busca de estabelecimentos: tudo é resolvido pe
 """
 
 from datetime import timedelta
+from decimal import Decimal
 
 from django.db import transaction
 from django.http import HttpResponse
@@ -92,6 +93,8 @@ class PublicTenantView(PublicBase):
                     "cancellation_min_hours": cfg.cancellation_min_hours,
                     "notice": cfg.booking_notice,
                     "requires_confirmation": cfg.require_manual_confirmation,
+                    "deposit": {"percent": cfg.deposit_percent, "hold_minutes": cfg.deposit_hold_minutes}
+                    if cfg.deposit_active else None,
                 },
             }
         )
@@ -214,11 +217,36 @@ def public_appointment_payload(request, appt: Appointment, token: str | None = N
         "can_reschedule": can_change and cfg.allow_customer_reschedule,
         "change_deadline": deadline.astimezone(tz).isoformat(),
     }
+    data["deposit"] = _deposit_payload(appt, cfg)
     review = getattr(appt, "review", None) if hasattr(appt, "review") else None
     data["review"] = {"rating": review.rating, "comment": review.comment} if review else None
     data["can_review"] = appt.status == S.COMPLETED and review is None
     if token:
         data["token"] = token
+    return data
+
+
+def _deposit_payload(appt: Appointment, cfg) -> dict | None:
+    from apps.core.pix import brcode
+
+    D = Appointment.DepositStatus
+    if not appt.deposit_status:
+        return None
+    data = {
+        "amount": str(appt.deposit_amount),
+        "status": appt.deposit_status,
+        "status_label": appt.get_deposit_status_display(),
+        "due_at": appt.deposit_due_at.isoformat() if appt.deposit_due_at else None,
+        "balance": str(max(appt.total - appt.deposit_amount, Decimal("0.00"))),
+        "refund_hours": cfg.cancellation_min_hours,
+    }
+    if appt.deposit_status in (D.AWAITING, D.REPORTED) and cfg.pix_key:
+        data["pix"] = {
+            "code": brcode(key=cfg.pix_key, kind=cfg.pix_key_type, name=cfg.pix_holder_name, city=cfg.pix_city,
+                           amount=appt.deposit_amount, txid=appt.code),
+            "holder": cfg.pix_holder_name,
+            "key_type": cfg.get_pix_key_type_display(),
+        }
     return data
 
 
@@ -411,3 +439,20 @@ def _utc():
     from datetime import UTC
 
     return UTC
+
+
+class PublicDepositReportView(PublicBase):
+    """Cliente avisa que já pagou o sinal via Pix."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "public_lookup"
+
+    @extend_schema(summary="Cliente informa o pagamento do sinal", request=_Credentials, responses=OpenApiTypes.OBJECT)
+    def post(self, request, slug, code):
+        t = get_public_tenant(slug)
+        creds = _Credentials(data=request.data)
+        creds.is_valid(raise_exception=True)
+        appt = _find_public_appointment(t, code, creds.validated_data)
+        services.report_deposit(appt)
+        appt = Appointment.objects.select_related("tenant", "customer", "professional").prefetch_related("items").get(pk=appt.pk)
+        return Response(public_appointment_payload(request, appt))

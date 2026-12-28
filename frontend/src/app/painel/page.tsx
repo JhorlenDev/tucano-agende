@@ -11,6 +11,7 @@ import { AppointmentCard, AppointmentList } from "@/components/agenda/appointmen
 import { BlockTimeDialog, NewAppointmentDialog } from "@/components/agenda/dialogs";
 import { Elapsed } from "@/components/agenda/elapsed";
 import { filterByStatus, StatusFilter, type StatusGroup } from "@/components/agenda/status-filter";
+import { DepositsToCheck } from "@/components/agenda/deposits-to-check";
 import { UpcomingDays } from "@/components/agenda/upcoming-days";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,8 @@ function DashboardContent() {
           ) : <DayStat label="Finalizados" value={c ? c.completed : null} />}
         </div>
       )}
+
+      {can("finance.register_payment") && <DepositsToCheck tz={tz} today={today} onOpen={open} />}
 
       {(next || (dash.data?.in_progress.length ?? 0) > 0) && (
         <div className={cn("grid gap-2", (dash.data?.in_progress.length ?? 0) + (next ? 1 : 0) > 1 && "md:grid-cols-2")}>

@@ -15,6 +15,7 @@ public_urlpatterns = [
     path("<slug:slug>/appointments/", pv.PublicBookingView.as_view()),
     path("<slug:slug>/appointments/<str:code>/", pv.PublicAppointmentView.as_view()),
     path("<slug:slug>/appointments/<str:code>/cancel/", pv.PublicCancelView.as_view()),
+    path("<slug:slug>/appointments/<str:code>/deposit/report/", pv.PublicDepositReportView.as_view()),
     path("<slug:slug>/appointments/<str:code>/reschedule/", pv.PublicRescheduleView.as_view()),
     path("<slug:slug>/appointments/<str:code>/calendar.ics", pv.PublicCalendarView.as_view()),
 ]

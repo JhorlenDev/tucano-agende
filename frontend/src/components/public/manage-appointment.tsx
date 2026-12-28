@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { BrandScope, PublicFooter, TenantHeader } from "./brand";
 import { icsUrl, PublicNotFound, Row, usePublicTenant } from "./booking-flow";
 import { DayStrip } from "./day-strip";
+import { DepositPay } from "./deposit-pay";
 import { type PublicAppointment, type PublicTenant, saveBooking, tokenFor } from "./types";
 
 const STATUS_CLS: Record<string, string> = {
@@ -113,6 +114,7 @@ function Manage({ tenant, code }: { tenant: PublicTenant; code: string }) {
           <span className={cn("rounded-md px-2 py-1 text-[12px] font-medium", STATUS_CLS[a.status])} data-testid="appt-status">{a.status_label}</span>
         </div>
       </div>
+      {a.deposit && <div className="mt-3"><DepositPay slug={slug} appt={a} creds={creds} onUpdate={setData} /></div>}
       <dl className="mt-3 divide-y overflow-hidden surface text-[13.5px]">
         <Row label="Profissional">{a.professional}</Row>
         <Row label="Serviços">{a.services.map((s) => s.name).join(", ")}</Row>

@@ -77,6 +77,21 @@ class Appointment(TenantModel):
     reschedule_count = models.PositiveSmallIntegerField(default=0)
 
     public_token_hash = models.CharField(max_length=64, blank=True, db_index=True)
+
+    class DepositStatus(models.TextChoices):
+        NONE = "", "Sem sinal"
+        AWAITING = "awaiting", "Aguardando sinal"
+        REPORTED = "reported", "Cliente informou o pagamento"
+        CONFIRMED = "confirmed", "Sinal recebido"
+        EXPIRED = "expired", "Sinal não pago no prazo"
+        REFUND_PENDING = "refund_pending", "Sinal a devolver"
+        REFUNDED = "refunded", "Sinal devolvido"
+        FORFEITED = "forfeited", "Sinal retido"
+
+    deposit_amount = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal("0.00"))
+    deposit_status = models.CharField(max_length=16, choices=DepositStatus.choices, default="", blank=True, db_index=True)
+    deposit_due_at = models.DateTimeField(null=True, blank=True)
+    deposit_reported_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:

@@ -136,9 +136,10 @@ function BookingTab() {
   const q = useQuery({ queryKey: ["booking-settings"], queryFn: () => api<BookingSettings>("/tenants/current/booking-settings/") });
   const [f, setF] = useState<BookingSettings | null>(null);
   const [busy, setBusy] = useState(false);
+  const [errs, setErrs] = useState<Record<string, string>>({});
   useEffect(() => { if (q.data) setF(q.data); }, [q.data]);
   if (!f) return <ListSkeleton rows={3} />;
-  const set = (p: Partial<BookingSettings>) => setF({ ...f, ...p });
+  const set = (p: Partial<BookingSettings>) => { setF({ ...f, ...p }); setErrs({}); };
   const num = (k: keyof BookingSettings) => (e: React.ChangeEvent<HTMLInputElement>) => set({ [k]: Number(e.target.value) } as Partial<BookingSettings>);
   return (
     <Section title="Regras de agendamento">
@@ -161,14 +162,88 @@ function BookingTab() {
           <SwitchRow key={k} label={l} hint={h} checked={!!f[k]} onChange={(v) => set({ [k]: v } as Partial<BookingSettings>)} />
         ))}
       </SwitchGroup>
+      <DepositSettings f={f} set={set} errs={errs} />
       <SaveBar>
         <Button disabled={busy} onClick={async () => {
           setBusy(true);
           try { await api("/tenants/current/booking-settings/", { method: "PATCH", body: f }); qc.invalidateQueries({ queryKey: ["booking-settings"] }); toast.success("Regras salvas"); }
-          catch (err) { toast.error(errorMessage(err)); } finally { setBusy(false); }
+          catch (err) {
+            if (err instanceof ApiError && err.details && typeof err.details === "object") {
+              setErrs(Object.fromEntries(Object.entries(err.details as Record<string, string | string[]>).map(([k, v]) => [k, Array.isArray(v) ? v[0] : String(v)])));
+            }
+            toast.error(errorMessage(err));
+          } finally { setBusy(false); }
         }}>{busy && <Spinner />} Salvar</Button>
       </SaveBar>
     </Section>
+  );
+}
+
+const PIX_TYPES: { value: BookingSettings["pix_key_type"]; label: string; placeholder: string; mode: "text" | "numeric" | "email" | "tel" }[] = [
+  { value: "cpf", label: "CPF", placeholder: "000.000.000-00", mode: "numeric" },
+  { value: "cnpj", label: "CNPJ", placeholder: "00.000.000/0000-00", mode: "numeric" },
+  { value: "phone", label: "Celular", placeholder: "(11) 99999-9999", mode: "tel" },
+  { value: "email", label: "E-mail", placeholder: "voce@email.com", mode: "email" },
+  { value: "random", label: "Aleatória", placeholder: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", mode: "text" },
+];
+
+/** Sinal via Pix no agendamento online: o cliente paga direto na chave do estabelecimento, que confere. */
+function DepositSettings({ f, set, errs }: { f: BookingSettings; set: (p: Partial<BookingSettings>) => void; errs: Record<string, string> }) {
+  const type = PIX_TYPES.find((t) => t.value === f.pix_key_type);
+  return (
+    <>
+      <p className="mt-5 mb-2 px-1 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">Sinal via Pix</p>
+      <SwitchGroup>
+        <SwitchRow label="Cobrar sinal no agendamento online" hint="O horário fica reservado até você conferir o Pix. Agendamentos feitos pelo painel não cobram sinal."
+          checked={f.deposit_enabled} onChange={(v) => set({ deposit_enabled: v })} />
+      </SwitchGroup>
+      {f.deposit_enabled && (
+        <div className="surface mt-2 grid gap-4 p-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Valor do sinal">
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Porcentagem do sinal">
+                {[20, 30, 50, 100].map((p) => (
+                  <button key={p} type="button" role="radio" aria-checked={f.deposit_percent === p} onClick={() => set({ deposit_percent: p })}
+                    className={cn("h-9 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+                      f.deposit_percent === p ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>
+                    {p === 100 ? "Valor total" : `${p}%`}
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <Field label="Prazo para pagar">
+              <NativeSelect value={f.deposit_hold_minutes} onChange={(e) => set({ deposit_hold_minutes: Number(e.target.value) })}>
+                {[10, 15, 20, 30, 60].map((m) => <option key={m} value={m}>{m} minutos</option>)}
+              </NativeSelect>
+            </Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Tipo da chave Pix" error={errs.pix_key_type}>
+              <NativeSelect value={f.pix_key_type} onChange={(e) => set({ pix_key_type: e.target.value as BookingSettings["pix_key_type"] })}>
+                <option value="">Escolha…</option>
+                {PIX_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+              </NativeSelect>
+            </Field>
+            <Field label="Chave Pix" htmlFor="pix-key" error={errs.pix_key}>
+              <Input id="pix-key" value={f.pix_key} maxLength={77} placeholder={type?.placeholder} inputMode={type?.mode}
+                autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => set({ pix_key: e.target.value })} aria-invalid={!!errs.pix_key} />
+            </Field>
+            <Field label="Nome do titular" htmlFor="pix-name" hint="Aparece para o cliente na hora de pagar." error={errs.pix_holder_name}>
+              <Input id="pix-name" value={f.pix_holder_name} maxLength={60} onChange={(e) => set({ pix_holder_name: e.target.value })} aria-invalid={!!errs.pix_holder_name} />
+            </Field>
+            <Field label="Cidade do titular" htmlFor="pix-city" error={errs.pix_city}>
+              <Input id="pix-city" value={f.pix_city} maxLength={40} onChange={(e) => set({ pix_city: e.target.value })} aria-invalid={!!errs.pix_city} />
+            </Field>
+          </div>
+          <ul className="grid gap-1.5 rounded-xl bg-muted/60 p-3 text-[12.5px] text-muted-foreground">
+            <li>• O cliente vê o QR code e o Pix copia e cola com o valor do sinal. O dinheiro cai direto na sua conta.</li>
+            <li>• Sem pagamento em {f.deposit_hold_minutes} minutos, o horário é liberado sozinho.</li>
+            <li>• Quando o cliente avisar que pagou, confira no seu banco e toque em <b>Confirmar sinal</b> no agendamento.</li>
+            <li>• Cancelou com até {f.cancellation_min_hours}h de antecedência: você decide devolver. Faltou: o sinal fica com você.</li>
+          </ul>
+        </div>
+      )}
+    </>
   );
 }
 

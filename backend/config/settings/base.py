@@ -213,6 +213,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.notifications.tasks.schedule_reminders",
         "schedule": crontab(minute="*/5"),
     },
+    "expire-unpaid-deposits": {
+        "task": "apps.appointments.tasks.expire_unpaid_deposits",
+        "schedule": crontab(minute="*"),
+    },
     "retry-failed-notifications": {
         "task": "apps.notifications.tasks.retry_failed_notifications",
         "schedule": crontab(minute="*/15"),

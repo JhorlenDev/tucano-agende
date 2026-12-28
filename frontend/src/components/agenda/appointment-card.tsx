@@ -13,6 +13,8 @@ import { Elapsed } from "./elapsed";
 export type QuickAction = "confirm" | "check_in" | "start" | "finish" | "pay";
 
 export function primaryAction(a: Appointment): QuickAction | null {
+  // Com sinal pendente, abre o agendamento para conferir (não confirma com um toque).
+  if (a.status === "pending" && (a.deposit_status === "awaiting" || a.deposit_status === "reported")) return null;
   if (a.status === "pending") return "confirm";
   if (a.status === "confirmed") return "check_in";
   if (a.status === "waiting") return "start";
@@ -27,6 +29,12 @@ const QUICK: Record<QuickAction, { label: string; icon: typeof Play }> = {
   start: { label: "Iniciar", icon: Play },
   finish: { label: "Finalizar", icon: Square },
   pay: { label: "Receber", icon: CircleDollarSign },
+};
+
+const DEPOSIT_CHIP: Partial<Record<Appointment["deposit_status"], { label: string; cls: string }>> = {
+  awaiting: { label: "aguardando sinal", cls: "bg-amber-100 text-amber-800" },
+  reported: { label: "conferir sinal", cls: "bg-amber-400 text-amber-950" },
+  refund_pending: { label: "devolver sinal?", cls: "bg-red-100 text-red-700" },
 };
 
 /** Lista de agendamentos: um cartão por atendimento. */
@@ -78,6 +86,11 @@ export function AppointmentCard({ appt, tz, onOpen, onQuick, showProfessional = 
             {appt.status === "in_progress" && appt.started_at ? (
               <span className="inline-flex items-center gap-1 font-medium text-primary"><Timer className="size-3" />Em atendimento · <Elapsed since={appt.started_at} /></span>
             ) : <span className={cn("font-medium text-foreground/70", appt.status === "cancelled" && "line-through")}>{STATUS_LABEL[appt.status]}</span>}
+            {DEPOSIT_CHIP[appt.deposit_status] && (
+              <span className={cn("rounded-full px-1.5 py-px text-[11px] font-semibold", DEPOSIT_CHIP[appt.deposit_status]!.cls)}>
+                {DEPOSIT_CHIP[appt.deposit_status]!.label}
+              </span>
+            )}
             {showPay && (
               <span className={cn("font-medium", appt.payment_status === "paid" ? "text-emerald-600" : appt.payment_status === "refunded" ? "text-red-600" : "text-amber-600")}>· {PAY_TEXT[appt.payment_status]}</span>
             )}

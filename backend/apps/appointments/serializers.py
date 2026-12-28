@@ -48,7 +48,7 @@ class PaymentSerializer(serializers.ModelSerializer):
         model = Payment
         fields = [
             "id", "method", "method_label", "amount", "status", "paid_at", "notes", "received_by_name",
-            "refunded_at", "refund_reason",
+            "refunded_at", "refund_reason", "is_deposit",
         ]
 
 
@@ -61,6 +61,7 @@ class AppointmentListSerializer(serializers.ModelSerializer):
     duration_minutes = serializers.IntegerField(read_only=True)
     balance_due = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     allowed_actions = serializers.SerializerMethodField()
+    deposit_status_label = serializers.CharField(source="get_deposit_status_display", read_only=True)
 
     class Meta:
         model = Appointment
@@ -69,13 +70,20 @@ class AppointmentListSerializer(serializers.ModelSerializer):
             "source", "customer", "professional", "services", "duration_minutes", "subtotal", "discount",
             "surcharge", "total", "amount_paid", "balance_due", "checked_in_at", "started_at", "finished_at",
             "internal_notes", "customer_notes", "allowed_actions",
+            "deposit_amount", "deposit_status", "deposit_status_label", "deposit_due_at", "deposit_reported_at",
         ]
 
     def get_services(self, obj) -> list[str]:
         return [i.name for i in obj.items.all()]
 
     def get_allowed_actions(self, obj) -> list[str]:
-        return state_machine.allowed_actions(obj.status)
+        actions = state_machine.allowed_actions(obj.status)
+        D = Appointment.DepositStatus
+        if obj.status == "pending" and obj.deposit_status in (D.AWAITING, D.REPORTED):
+            actions.append("confirm_deposit")
+        if obj.deposit_status == D.REFUND_PENDING:
+            actions.append("settle_deposit")
+        return actions
 
 
 class AppointmentDetailSerializer(AppointmentListSerializer):
@@ -141,3 +149,8 @@ class PaymentEntrySerializer(serializers.Serializer):
 
 class RegisterPaymentsSerializer(serializers.Serializer):
     payments = PaymentEntrySerializer(many=True, min_length=1, max_length=5)
+
+
+class SettleDepositSerializer(serializers.Serializer):
+    refund = serializers.BooleanField()
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=300)

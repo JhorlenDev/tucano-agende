@@ -95,8 +95,27 @@ class BookingSettings(TimeStampedModel):
     allow_any_professional = models.BooleanField("permitir 'qualquer profissional'", default=True)
     booking_notice = models.CharField("aviso na página pública", max_length=300, blank=True)
 
+    # Sinal via Pix (agendamentos pela página pública). A conferência é feita pelo estabelecimento.
+    deposit_enabled = models.BooleanField("cobrar sinal no agendamento online", default=False)
+    deposit_percent = models.PositiveSmallIntegerField(
+        "porcentagem do sinal", default=30, validators=[MinValueValidator(5), MaxValueValidator(100)]
+    )
+    deposit_hold_minutes = models.PositiveSmallIntegerField(
+        "prazo para pagar o sinal (min)", default=15, validators=[MinValueValidator(5), MaxValueValidator(120)]
+    )
+    pix_key_type = models.CharField("tipo da chave Pix", max_length=8, blank=True,
+                                    choices=[("cpf", "CPF"), ("cnpj", "CNPJ"), ("phone", "Celular"),
+                                             ("email", "E-mail"), ("random", "Chave aleatória")])
+    pix_key = models.CharField("chave Pix", max_length=77, blank=True)
+    pix_holder_name = models.CharField("nome do titular da conta", max_length=60, blank=True)
+    pix_city = models.CharField("cidade do titular", max_length=40, blank=True)
+
     class Meta:
         verbose_name = "regras de agendamento"
+
+    @property
+    def deposit_active(self) -> bool:
+        return bool(self.deposit_enabled and self.pix_key and self.pix_key_type and self.pix_holder_name and self.pix_city)
 
 
 class BusinessHours(TenantModel):

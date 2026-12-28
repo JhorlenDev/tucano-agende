@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  CalendarClock, CheckCircle2, CircleDollarSign, Clock, LogIn, MessageCircle, Phone, Play, Square, StickyNote, UserX, XCircle,
+  CalendarClock, CheckCircle2, CircleDollarSign, Clock, LogIn, MessageCircle, Phone, Play, QrCode, Square, StickyNote, UserX, XCircle,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import { useTenantSession } from "@/hooks/use-session";
 import { fmt, minutes, money, phoneMask, timeOf, whatsappLink } from "@/lib/format";
 import { useAppointment, useAppointmentAction } from "@/lib/queries";
 import type { AppointmentDetail, AppointmentEvent } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 import { Elapsed } from "./elapsed";
 
@@ -32,6 +33,10 @@ const EVENT_LABEL: Record<string, string> = {
   payment: "Pagamento registrado",
   refund: "Pagamento estornado",
   notes: "Observações atualizadas",
+  deposit_reported: "Cliente informou o Pix do sinal",
+  deposit_confirmed: "Sinal confirmado",
+  deposit_refunded: "Sinal devolvido",
+  deposit_kept: "Sinal retido",
 };
 
 function eventDetail(e: AppointmentEvent, tz: string) {
@@ -126,6 +131,11 @@ export function AppointmentSheet({ id, onClose, handlers }: { id: string | null;
               )}
               {appt.customer_notes && <p className="rounded-lg bg-muted px-3 py-2 text-[13px]"><span className="text-muted-foreground">Cliente: </span>{appt.customer_notes}</p>}
 
+              <DepositBox appt={appt} tz={tz} canAct={pay} busy={action.isPending}
+                onConfirm={() => run("confirm-deposit", {}, "Sinal confirmado. Horário garantido!")}
+                onReject={() => setConfirm("cancel")}
+                onSettle={(refund) => run("settle-deposit", { refund }, refund ? "Devolução registrada" : "Sinal mantido")} />
+
               {/* Ações: o próximo passo em destaque; as demais discretas */}
               {(() => {
                 const canPayNow = pay && appt.status !== "cancelled" && appt.status !== "no_show" && Number(appt.balance_due) > 0;
@@ -135,7 +145,7 @@ export function AppointmentSheet({ id, onClose, handlers }: { id: string | null;
                   <Button size="lg" className="w-full" disabled={action.isPending} onClick={() => run("start", {}, "Atendimento iniciado")}><Play /> Iniciar atendimento</Button>
                 ) : appt.status === "completed" && canPayNow ? (
                   <Button size="lg" className="w-full" onClick={() => handlers.onPay(appt)}><CircleDollarSign /> Registrar pagamento</Button>
-                ) : manage && allowed.includes("confirm") ? (
+                ) : manage && allowed.includes("confirm") && !allowed.includes("confirm_deposit") ? (
                   <Button size="lg" className="w-full" disabled={action.isPending} onClick={() => run("confirm", {}, "Confirmado")}><CheckCircle2 /> Confirmar</Button>
                 ) : null;
                 const secondary = [
@@ -143,7 +153,7 @@ export function AppointmentSheet({ id, onClose, handlers }: { id: string | null;
                     <Button key="ci" variant="outline" size="sm" disabled={action.isPending} onClick={() => run("check-in", {}, "Chegada registrada")}><LogIn /> Cliente chegou</Button>
                   ),
                   manage && allowed.includes("confirm") && !(main && !allowed.includes("start") && !allowed.includes("finish")) && (
-                    <Button key="cf" variant="outline" size="sm" disabled={action.isPending} onClick={() => run("confirm", {}, "Confirmado")}><CheckCircle2 /> Confirmar</Button>
+                    <Button key="cf" variant="outline" size="sm" disabled={action.isPending} onClick={() => run("confirm", {}, "Confirmado")}><CheckCircle2 /> {allowed.includes("confirm_deposit") ? "Confirmar sem sinal" : "Confirmar"}</Button>
                   ),
                   canPayNow && appt.status !== "completed" && (
                     <Button key="pay" variant="outline" size="sm" onClick={() => handlers.onPay(appt)}><CircleDollarSign /> Registrar pagamento</Button>
@@ -227,5 +237,62 @@ export function AppointmentSheet({ id, onClose, handlers }: { id: string | null;
         description="O cliente não compareceu. O horário restante será liberado." confirmLabel="Marcar ausência" reason
         onConfirm={(reason) => run("no-show", { reason }, "Ausência registrada")} />
     </Sheet>
+  );
+}
+
+/** Situação do sinal via Pix e as ações de conferência. */
+function DepositBox({ appt, tz, canAct, busy, onConfirm, onReject, onSettle }: {
+  appt: AppointmentDetail; tz: string; canAct: boolean; busy: boolean;
+  onConfirm: () => void; onReject: () => void; onSettle: (refund: boolean) => void;
+}) {
+  const st = appt.deposit_status;
+  if (!st) return null;
+  const amount = money(appt.deposit_amount);
+  if (st === "awaiting" || st === "reported") {
+    return (
+      <div className={cn("grid gap-3 rounded-xl p-3.5 text-[13px]", st === "reported" ? "bg-amber-100 text-amber-950" : "bg-amber-50 text-amber-900")}>
+        <div className="flex items-start gap-2.5">
+          <QrCode className="mt-0.5 size-5 shrink-0" />
+          <div>
+            <p className="font-semibold">{st === "reported" ? `Cliente informou o Pix do sinal (${amount})` : `Aguardando sinal de ${amount} via Pix`}</p>
+            <p className="mt-0.5 opacity-85">
+              {st === "reported"
+                ? <>Avisou às {timeOf(appt.deposit_reported_at!, tz)}. Confira no extrato do seu banco antes de confirmar.</>
+                : <>Reservado até {appt.deposit_due_at ? timeOf(appt.deposit_due_at, tz) : "—"}. Sem pagamento, o horário é liberado sozinho.</>}
+            </p>
+          </div>
+        </div>
+        {canAct && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button disabled={busy} onClick={onConfirm}><CheckCircle2 /> Confirmar sinal</Button>
+            <Button variant="outline" className="bg-white/70" disabled={busy} onClick={onReject}><XCircle /> Não recebi</Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (st === "refund_pending") {
+    return (
+      <div className="grid gap-3 rounded-xl bg-red-50 p-3.5 text-[13px] text-red-900">
+        <p><b>Agendamento cancelado com sinal pago ({amount}).</b> Devolva pelo seu banco e registre aqui, ou mantenha o sinal.</p>
+        {canAct && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" className="bg-white" disabled={busy} onClick={() => onSettle(true)}>Devolvi o sinal</Button>
+            <Button variant="outline" className="bg-white" disabled={busy} onClick={() => onSettle(false)}>Manter o sinal</Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+  const text: Record<string, string> = {
+    confirmed: `Sinal de ${amount} recebido via Pix.`,
+    expired: "O sinal não foi pago no prazo e o horário foi liberado.",
+    refunded: `Sinal de ${amount} devolvido ao cliente.`,
+    forfeited: `Sinal de ${amount} retido.`,
+  };
+  return (
+    <p className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-[13px]", st === "confirmed" ? "bg-emerald-50 text-emerald-800" : "bg-muted text-muted-foreground")}>
+      <QrCode className="size-4 shrink-0" /> {text[st]}
+    </p>
   );
 }

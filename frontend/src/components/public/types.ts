@@ -29,6 +29,7 @@ export type PublicTenant = {
     cancellation_min_hours: number;
     notice: string;
     requires_confirmation: boolean;
+    deposit: { percent: number; hold_minutes: number } | null;
   };
 };
 
@@ -73,7 +74,18 @@ export type PublicAppointment = {
   change_deadline: string;
   can_review: boolean;
   review: { rating: number; comment: string } | null;
+  deposit: PublicDeposit | null;
   token?: string;
+};
+
+export type PublicDeposit = {
+  amount: string;
+  status: "awaiting" | "reported" | "confirmed" | "expired" | "refund_pending" | "refunded" | "forfeited";
+  status_label: string;
+  due_at: string | null;
+  balance: string;
+  refund_hours: number;
+  pix?: { code: string; holder: string; key_type: string };
 };
 
 /** Credenciais de agendamentos feitos neste aparelho (token de gerenciamento). */

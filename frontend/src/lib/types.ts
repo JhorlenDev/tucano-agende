@@ -111,7 +111,7 @@ export type Customer = {
 
 export type AppointmentStatus = "pending" | "confirmed" | "waiting" | "in_progress" | "completed" | "no_show" | "cancelled";
 export type PaymentStatus = "pending" | "partial" | "paid" | "refunded";
-export type AppointmentAction = "confirm" | "check_in" | "start" | "finish" | "no_show" | "cancel" | "reschedule";
+export type AppointmentAction = "confirm" | "check_in" | "start" | "finish" | "no_show" | "cancel" | "reschedule" | "confirm_deposit" | "settle_deposit";
 
 export type Payment = {
   id: string;
@@ -152,7 +152,14 @@ export type Appointment = {
   internal_notes: string;
   customer_notes: string;
   allowed_actions: AppointmentAction[];
+  deposit_amount: string;
+  deposit_status: DepositStatus;
+  deposit_status_label: string;
+  deposit_due_at: string | null;
+  deposit_reported_at: string | null;
 };
+
+export type DepositStatus = "" | "awaiting" | "reported" | "confirmed" | "expired" | "refund_pending" | "refunded" | "forfeited";
 
 export type AppointmentEvent = {
   id: number;
@@ -204,6 +211,13 @@ export type BookingSettings = {
   require_manual_confirmation: boolean;
   allow_any_professional: boolean;
   booking_notice: string;
+  deposit_enabled: boolean;
+  deposit_percent: number;
+  deposit_hold_minutes: number;
+  pix_key_type: "" | "cpf" | "cnpj" | "phone" | "email" | "random";
+  pix_key: string;
+  pix_holder_name: string;
+  pix_city: string;
 };
 
 export type AvailabilityResponse = {
