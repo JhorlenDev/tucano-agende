@@ -28,7 +28,8 @@ export type ArtData = {
   tenant: PublicTenant;
   services: PublicService[];
   logo: string | null;
-  free: { day: string; times: string[]; more: number }[];
+  /** Dias com o expediente hora a hora: livre ou ocupado (já descontado o que passou). */
+  free: { name: string; date: string; slots: { label: string; free: boolean }[] }[];
   freeFor: string | null;
 };
 
@@ -58,26 +59,43 @@ async function loadLogo(url: string | null): Promise<string | null> {
   }
 }
 
-const WEEKDAY = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const WEEKDAY_LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 function isoInTz(d: Date, tz: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
-function dayLabel(iso: string) {
+function dayParts(iso: string, isToday: boolean) {
   const d = new Date(`${iso}T12:00:00Z`);
-  return `${WEEKDAY[d.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  return { name: isToday ? "Hoje" : WEEKDAY_LONG[d.getUTCDay()], date: `${iso.slice(8, 10)}/${iso.slice(5, 7)}` };
 }
 
-/** Resume os horários do dia: o primeiro horário livre de cada hora ("9h", "10h30"…). */
-function summarize(slots: string[], max: number) {
-  const byHour = new Map<string, string>();
-  for (const s of [...slots].sort()) {
-    const h = s.slice(0, 2);
-    if (!byHour.has(h)) byHour.set(h, s);
+const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+function nowMinutesInTz(tz: string) {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).split(":");
+  return Number(h) * 60 + Number(m);
+}
+
+/**
+ * Expediente do dia hora a hora (9h, 10h…). Uma hora fica "livre" se algum horário dela
+ * aceita o serviço de referência; senão aparece riscada (ocupada ou bloqueada).
+ */
+function hourGrid(iso: string, tenant: PublicTenant, freeSlots: Set<string>, duration: number, isToday: boolean) {
+  const weekday = (new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 = segunda
+  const intervals = tenant.business_hours.filter((b) => b.weekday === weekday);
+  const freeHours = new Set([...freeSlots].map((t) => Number(t.slice(0, 2))));
+  const minStart = isToday ? nowMinutesInTz(tenant.timezone || "America/Sao_Paulo") + (tenant.booking?.min_advance_minutes ?? 0) : -1;
+  const out: { label: string; free: boolean }[] = [];
+  for (const b of intervals) {
+    const start = toMin(b.start_time), end = toMin(b.end_time);
+    for (let h = Math.ceil(start / 60); h * 60 + duration <= end; h++) {
+      if (h * 60 < minStart) continue;
+      if (out.some((o) => o.label === `${h}h`)) continue;
+      out.push({ label: `${h}h`, free: freeHours.has(h) });
+    }
   }
-  const labels = [...byHour.values()].map((s) => `${Number(s.slice(0, 2))}h${s.slice(3, 5) === "00" ? "" : s.slice(3, 5)}`);
-  return { times: labels.slice(0, max), more: Math.max(0, labels.length - max) };
+  return out;
 }
 
 export async function loadArtData(slug: string, opts: { withFree: boolean; maxDays?: number }): Promise<ArtData | null> {
@@ -103,7 +121,8 @@ export async function loadArtData(slug: string, opts: { withFree: boolean; maxDa
         ...(r.slots ?? []).map((x) => x.time),
         ...(r.professionals ?? []).flatMap((p) => p.slots ?? []),
       ].filter((x): x is string => typeof x === "string" && /^\d{2}:\d{2}$/.test(x)));
-      if (slots.size) free.push({ day: dayLabel(days[i]), ...summarize([...slots], 5) });
+      const grid = hourGrid(days[i], tenant, slots, ref.duration_minutes, i === 0);
+      if (grid.length) free.push({ ...dayParts(days[i], i === 0), slots: grid });
     });
   }
   return { tenant, services: list, logo, free: free.slice(0, opts.maxDays ?? 6), freeFor: ref?.name ?? null };
@@ -192,30 +211,79 @@ export function ShareArt({ data, kind, format, url, qr }: Props) {
 
   let body: React.ReactNode;
   if (kind === "horarios") {
-    const rows = data.free.slice(0, story ? 6 : 4);
+    const W = ART_SIZE[format === "og" ? "post" : format].width;
+    const cardPad = (story ? 64 : 52) * s;
+    const inner = W - 2 * pad - 2 * cardPad;
+    const gap = 12 * s;
+    const pill = (label: string, free: boolean, width: number | string, height: number, key: string) => (
+      <div key={key} style={{
+        display: "flex", width, height, alignItems: "center", justifyContent: "center", borderRadius: 16 * s,
+        background: free ? tint(color, 0.12) : "#f3f3f3", border: free ? `${2 * s}px solid ${tint(color, 0.35)}` : `${2 * s}px solid #ececec`,
+      }}>
+        <span style={{ fontSize: 27 * s, fontWeight: free ? 800 : 600, color: free ? color : "#b4b4b4", textDecoration: free ? "none" : "line-through" }}>{label}</span>
+      </div>
+    );
+
+    let grid: React.ReactNode;
+    if (story) {
+      // Story: uma coluna por dia, horários um embaixo do outro.
+      const days = data.free.slice(0, 4);
+      const maxRows = Math.max(1, ...days.map((d) => d.slots.length));
+      const rowGap = 10 * s;
+      const pillH = Math.min(56 * s, Math.floor((720 - rowGap * (maxRows - 1)) / maxRows));
+      const colW = Math.floor((inner - gap * (days.length - 1)) / Math.max(days.length, 1));
+      grid = (
+        <div style={{ display: "flex", gap, marginTop: 34 * s }}>
+          {days.map((d) => (
+            <div key={d.date} style={{ display: "flex", flexDirection: "column", width: colW, gap: rowGap }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", paddingBottom: 10 * s, marginBottom: 4 * s, borderBottom: `${3 * s}px solid ${color}` }}>
+                <span style={{ fontSize: 28 * s, fontWeight: 800, color: "#111" }}>{d.name}</span>
+                <span style={{ fontSize: 24 * s, fontWeight: 600, color: "#888" }}>{d.date}</span>
+              </div>
+              {d.slots.map((x) => pill(x.label, x.free, "100%", pillH, `${d.date}-${x.label}`))}
+            </div>
+          ))}
+        </div>
+      );
+    } else {
+      // Post: dias em blocos ("Segunda - 28/12") com os horários embaixo.
+      const days = data.free.slice(0, 2);
+      const cols = 6;
+      const pillW = Math.floor((inner - gap * (cols - 1)) / cols) - 1;
+      grid = (
+        <div style={{ display: "flex", flexDirection: "column", gap: 26 * s, marginTop: 30 * s }}>
+          {days.map((d) => (
+            <div key={d.date} style={{ display: "flex", flexDirection: "column" }}>
+              <span style={{ fontSize: 30 * s, fontWeight: 800, color: "#111", marginBottom: 12 * s }}>{`${d.name} - ${d.date}`}</span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap }}>
+                {d.slots.map((x) => pill(x.label, x.free, pillW, 54 * s, `${d.date}-${x.label}`))}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    const shown = story ? data.free.slice(0, 4) : data.free.slice(0, 2);
+    const anyFree = shown.some((r) => r.slots.some((x) => x.free));
+    const swatch = (free: boolean) => (
+      <div style={{ display: "flex", width: 26 * s, height: 26 * s, borderRadius: 8 * s, background: free ? tint(color, 0.12) : "#f3f3f3", border: free ? `${2 * s}px solid ${tint(color, 0.35)}` : "2px solid #ececec" }} />
+    );
     body = (
       <div style={{ display: "flex", flexDirection: "column" }}>
-        {eyebrow("Horários livres")}
-        {title("Esta semana")}
-        {rows.length ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 18 * s, marginTop: 36 * s }}>
-            {rows.map((r) => (
-              <div key={r.day} style={{ display: "flex", alignItems: "center", gap: 20 * s }}>
-                <span style={{ width: 190 * s, fontSize: 32 * s, fontWeight: 800, color: "#111" }}>{r.day}</span>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 10 * s, flex: 1 }}>
-                  {r.times.map((t) => (
-                    <span key={t} style={{ fontSize: 28 * s, fontWeight: 700, color, background: tint(color, 0.1), borderRadius: 999, padding: `${8 * s}px ${20 * s}px` }}>{t}</span>
-                  ))}
-                  {r.more > 0 && <span style={{ fontSize: 26 * s, fontWeight: 700, color: "#777", padding: `${8 * s}px ${8 * s}px` }}>+{r.more}</span>}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <span style={{ fontSize: 34 * s, color: "#555", marginTop: 30 * s, lineHeight: 1.35 }}>Agenda cheia esta semana. Veja as próximas datas no link.</span>
+        {eyebrow("Horários")}
+        <span style={{ fontSize: (story ? 62 : 58) * s, fontWeight: 800, color: "#111", lineHeight: 1.06, letterSpacing: -1.5, marginTop: 12 * s }}>Agenda da semana</span>
+        {shown.length ? grid : (
+          <span style={{ fontSize: 34 * s, color: "#555", marginTop: 30 * s, lineHeight: 1.35 }}>Veja os próximos horários disponíveis no link.</span>
         )}
-        {rows.length > 0 && data.freeFor && (
-          <span style={{ fontSize: 24 * s, color: "#888", marginTop: 26 * s }}>{`Horários para ${data.freeFor}. Outros serviços no link.`}</span>
+        {shown.length > 0 && (
+          <div style={{ display: "flex", alignItems: "center", gap: 24 * s, marginTop: 28 * s, paddingTop: 20 * s, borderTop: "2px solid #eee" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 * s }}>{swatch(true)}<span style={{ fontSize: 24 * s, fontWeight: 700, color: "#444" }}>Livre</span></div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 * s }}>
+              {swatch(false)}<span style={{ fontSize: 24 * s, fontWeight: 700, color: "#444", textDecoration: "line-through" }}>Ocupado</span>
+            </div>
+            {data.freeFor && <span style={{ fontSize: 22 * s, color: "#999", marginLeft: "auto" }}>{anyFree ? `Ref.: ${data.freeFor}` : "Sem vagas nestes dias"}</span>}
+          </div>
         )}
       </div>
     );
