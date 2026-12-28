@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CalendarCheck2, CalendarPlus, Copy, Lock, PlayCircle } from "lucide-react";
+import { CalendarCheck2, CalendarPlus, Copy, Lock, Megaphone, PlayCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { AppointmentCard, AppointmentList } from "@/components/agenda/appointmen
 import { BlockTimeDialog, NewAppointmentDialog } from "@/components/agenda/dialogs";
 import { Elapsed } from "@/components/agenda/elapsed";
 import { filterByStatus, StatusFilter, type StatusGroup } from "@/components/agenda/status-filter";
+import { UpcomingDays } from "@/components/agenda/upcoming-days";
 import { EmptyState, ErrorState, ListSkeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { useTenantSession } from "@/hooks/use-session";
@@ -107,7 +108,12 @@ function DashboardContent() {
         {list.isLoading ? <ListSkeleton /> : list.error ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> :
           !list.data?.results.length ? (
             <EmptyState icon={CalendarCheck2} title="Nenhum agendamento hoje" description="Compartilhe seu link para receber agendamentos online."
-              action={<Button variant="outline" size="sm" onClick={async () => { await navigator.clipboard.writeText(tenant!.public_url); toast.success("Link copiado"); }}><Copy /> Copiar meu link</Button>} />
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button variant="outline" size="sm" onClick={async () => { await navigator.clipboard.writeText(tenant!.public_url); toast.success("Link copiado"); }}><Copy /> Copiar meu link</Button>
+                  <Button size="sm" render={<Link href="/painel/divulgar" />}><Megaphone /> Criar arte para postar</Button>
+                </div>
+              } />
           ) : (
             !filterByStatus(list.data.results, group).length ? (
               <p className="surface px-4 py-6 text-center text-[13px] text-muted-foreground">Nenhum agendamento nesta situação.</p>
@@ -120,6 +126,8 @@ function DashboardContent() {
             </AppointmentList>
           )}
       </section>
+
+      <UpcomingDays tz={tz} today={today} onOpen={open} showProfessional={can("agenda.view_all")} />
 
       <NewAppointmentDialog open={newOpen} onOpenChange={setNewOpen} defaultDate={today} />
       <BlockTimeDialog open={blockOpen} onOpenChange={setBlockOpen} defaultDate={today} />

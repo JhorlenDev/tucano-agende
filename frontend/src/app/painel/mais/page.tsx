@@ -9,6 +9,7 @@ import { IconTile, type Tone } from "@/components/shared/visual";
 import { useLogout, useTenantSession } from "@/hooks/use-session";
 
 const TONES: Record<string, Tone> = {
+  "/painel/divulgar": "orange",
   "/painel/servicos": "rose",
   "/painel/profissionais": "violet",
   "/painel/disponibilidade": "sky",

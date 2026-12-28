@@ -2,7 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { CalendarPlus, ChevronLeft, ChevronRight, Filter, Lock, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { AgendaActionsProvider, useAgendaActions } from "@/components/agenda/agenda-actions";
@@ -33,8 +34,12 @@ function AgendaContent() {
   const { tz, can, active, readOnly } = useTenantSession();
   const today = isoDate(new Date(), tz);
   const viewAll = can("agenda.view_all");
-  const [view, setView] = useState<View>("day");
-  const [date, setDate] = useState(today);
+  const search = useSearchParams();
+  const [view, setView] = useState<View>(() => (search.get("visao") === "semana" ? "week" : search.get("visao") === "mes" ? "month" : "day"));
+  const [date, setDate] = useState(() => {
+    const d = search.get("data");
+    return d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : today;
+  });
   const [prof, setProf] = useState("");
   const [status, setStatus] = useState("");
   const [showFilters, setShowFilters] = useState(false);
@@ -266,7 +271,9 @@ function AgendaContent() {
 export default function AgendaPage() {
   return (
     <AgendaActionsProvider>
-      <AgendaContent />
+      <Suspense>
+        <AgendaContent />
+      </Suspense>
     </AgendaActionsProvider>
   );
 }

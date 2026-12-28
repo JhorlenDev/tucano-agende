@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `Agende em ${t.name}`,
     description: t.description || `Agende seu horário em ${t.name} de forma rápida, sem precisar ligar.`,
-    openGraph: { title: `Agende em ${t.name}`, description: t.description || "Agendamento online", images: t.cover || t.logo ? [t.cover || t.logo!] : [] },
+    openGraph: { title: `Agende em ${t.name}`, description: t.description || "Agendamento online" },
     // Página exclusiva do estabelecimento: acesso por link, sem indexação como vitrine.
     robots: { index: false, follow: false },
   };

@@ -1,5 +1,5 @@
 import {
-  BarChart3, CalendarDays, Clock, CreditCard, Home, LayoutGrid, Scissors, Settings, UserCog, Users, Wallet,
+  BarChart3, CalendarDays, Clock, CreditCard, Home, LayoutGrid, Megaphone, Scissors, Settings, UserCog, Users, Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -17,6 +17,7 @@ export const NAV: NavItem[] = [
   { href: "/painel/agenda", label: "Agenda", icon: CalendarDays, mobile: "primary" },
   { href: "/painel/clientes", label: "Clientes", icon: Users, anyOf: ["customers.view"], mobile: "primary" },
   { href: "/painel/financeiro", label: "Financeiro", icon: Wallet, anyOf: ["finance.view", "earnings.view_own"], mobile: "primary" },
+  { href: "/painel/divulgar", label: "Divulgar", icon: Megaphone, mobile: "more" },
   { href: "/painel/servicos", label: "Serviços", icon: Scissors, mobile: "more" },
   { href: "/painel/profissionais", label: "Profissionais", icon: UserCog, mobile: "more" },
   { href: "/painel/disponibilidade", label: "Disponibilidade", icon: Clock, anyOf: ["availability.manage_own", "availability.manage_all"], mobile: "more" },
