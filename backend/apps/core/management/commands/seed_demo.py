@@ -91,26 +91,37 @@ TENANTS = [
 ]
 
 
+CLEAN_SLUGS = {"salao-ana", "barbearia-joao"}
+
+
 class Command(BaseCommand):
     help = "Cria dados de demonstração (somente desenvolvimento)."
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Remove os estabelecimentos de demonstração antes.")
         parser.add_argument("--i-know-this-is-not-production", action="store_true", dest="force")
+        parser.add_argument(
+            "--clean", action="store_true",
+            help="Apaga TODOS os estabelecimentos e cria só Salão da Ana e Barbearia do João, "
+                 "com dados básicos e serviços (sem clientes, agendamentos, avaliações ou despesas).",
+        )
 
-    def handle(self, *args, reset=False, force=False, **opts):
+    def handle(self, *args, reset=False, force=False, clean=False, **opts):
         if not settings.DEBUG and not force:
             raise CommandError("seed_demo é apenas para desenvolvimento (DEBUG=False). Abortado.")
         random.seed(42)
         with transaction.atomic():
-            if reset:
+            if clean:
+                self._wipe_all()
+            elif reset:
                 self._reset()
             self._admin()
-            for spec in TENANTS:
+            specs = [t for t in TENANTS if t["slug"] in CLEAN_SLUGS] if clean else TENANTS
+            for spec in specs:
                 if Tenant.objects.filter(slug=spec["slug"]).exists():
                     self.stdout.write(f"• {spec['name']} já existe (use --reset para recriar)")
                     continue
-                self._tenant(spec)
+                self._tenant(spec, basic_only=clean)
         self.stdout.write(self.style.SUCCESS("Dados de demonstração prontos. Senha de todos os usuários: " + DEMO_PASSWORD))
 
     def _reset(self):
@@ -124,6 +135,15 @@ class Command(BaseCommand):
         User.objects.filter(email__in=emails).delete()
         self.stdout.write("Dados de demonstração anteriores removidos.")
 
+    def _wipe_all(self):
+        """Remove todos os estabelecimentos (e usuários sem vínculo). Só roda com DEBUG=True."""
+        for t in Tenant.objects.all():
+            Payment.objects.filter(tenant=t).delete()
+            Appointment.objects.filter(tenant=t).delete()
+            t.delete()
+        User.objects.filter(is_superuser=False, is_platform_admin=False, memberships__isnull=True).delete()
+        self.stdout.write("Todos os estabelecimentos foram removidos.")
+
     def _admin(self):
         if not User.objects.filter(email=ADMIN_EMAIL).exists():
             User.objects.create_superuser(email=ADMIN_EMAIL, password=DEMO_PASSWORD, full_name="Equipe Tucano Dev")
@@ -136,7 +156,7 @@ class Command(BaseCommand):
                                             phone=f"119{random.randint(10000000, 99999999)}")
         return user
 
-    def _tenant(self, spec):
+    def _tenant(self, spec, basic_only=False):
         now = timezone.now()
         t = Tenant.objects.create(
             name=spec["name"], slug=spec["slug"], segment=spec["segment"], operation_mode=spec["mode"],
@@ -193,6 +213,9 @@ class Command(BaseCommand):
         if spec["slug"] == "salao-ana":  # Juliana trabalha só à tarde
             for wd in range(0, 5):
                 WorkingHours.objects.create(tenant=t, professional=pros[2], weekday=wd, start_time=time(13), end_time=time(19))
+        if basic_only:
+            self.stdout.write(self.style.SUCCESS(f"✓ {t.name} → /agendar/{t.slug} (somente dados básicos)"))
+            return
         # férias de exemplo
         TimeOff.objects.create(tenant=t, professional=pros[-1], kind=TimeOff.Kind.BLOCK,
                                start_at=now + timedelta(days=3), end_at=now + timedelta(days=3, hours=2), reason="Curso")

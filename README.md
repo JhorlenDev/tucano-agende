@@ -23,6 +23,7 @@ Pré-requisito: Docker com Compose v2.
 cp .env.example .env
 docker compose up -d --build            # db, redis, backend, worker, beat, frontend
 docker compose exec backend python manage.py seed_demo --reset   # dados de demonstração (somente dev)
+docker compose exec backend python manage.py seed_demo --clean   # só Salão da Ana e Barbearia do João, sem agendamentos
 ```
 
 | Serviço | Endereço |
