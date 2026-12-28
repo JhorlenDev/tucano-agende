@@ -1,7 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
-import { Logo } from "@/components/shared/logo";
+import { Logo, LogoMark } from "@/components/shared/logo";
 import { Button } from "@/components/ui/button";
 
 export function SiteHeader() {
@@ -21,44 +21,29 @@ export function SiteHeader() {
   );
 }
 
-const FOOTER_COLUMNS: { title: string; links: [string, string][] }[] = [
-  { title: "Produto", links: [["Recursos", "/#recursos"], ["Planos", "/#planos"], ["Dúvidas", "/#duvidas"]] },
-  { title: "Conta", links: [["Entrar", "/entrar"], ["Criar conta grátis", "/criar-conta"]] },
-  { title: "Legal", links: [["Privacidade", "/privacidade"], ["Termos de uso", "/termos"]] },
+const FOOTER_LINKS: [string, string][] = [
+  ["Recursos", "/#recursos"], ["Planos", "/#planos"], ["Dúvidas", "/#duvidas"],
+  ["Privacidade", "/privacidade"], ["Termos", "/termos"],
 ];
 
 export function SiteFooter() {
   return (
     <footer className="border-t bg-muted/30">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 pt-8 pb-6 md:grid-cols-[1.4fr_2fr]">
-        <div className="max-w-xs">
-          <Logo />
-          <p className="mt-3 text-[13px] text-muted-foreground">
-            Agendamento online exclusivo para o seu negócio. Seu tempo. Seu negócio.
-          </p>
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-background px-2.5 py-1 text-[11.5px] text-muted-foreground ring-1 ring-black/5">
-            <ShieldCheck className="size-3.5 text-primary" /> Sem vitrine: seus clientes veem só você
-          </p>
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-5 md:flex-row md:justify-between">
+        <div className="flex items-center gap-2">
+          <LogoMark className="size-6" />
+          <span className="text-[13px] font-semibold tracking-tight">Tucano Agende</span>
+          <span className="text-[12px] text-muted-foreground">· Seu tempo. Seu negócio.</span>
         </div>
-        <nav className="grid grid-cols-3 gap-4" aria-label="Rodapé">
-          {FOOTER_COLUMNS.map((col) => (
-            <div key={col.title}>
-              <p className="text-[12px] font-semibold tracking-wide text-foreground">{col.title}</p>
-              <ul className="mt-2 grid gap-1.5 text-[13px] text-muted-foreground">
-                {col.links.map(([label, href]) => (
-                  <li key={href}><Link href={href} className="transition-colors hover:text-foreground">{label}</Link></li>
-                ))}
-              </ul>
-            </div>
+        <nav className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground" aria-label="Rodapé">
+          {FOOTER_LINKS.map(([label, href]) => (
+            <Link key={href} href={href} className="transition-colors hover:text-foreground">{label}</Link>
           ))}
         </nav>
       </div>
-      <div className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 text-[12px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Tucano Dev. Todos os direitos reservados.</p>
-          <p>Feito no Brasil, para quem atende com hora marcada.</p>
-        </div>
-      </div>
+      <p className="flex items-center justify-center gap-1.5 border-t px-4 py-3 text-center text-[11.5px] text-muted-foreground">
+        <ShieldCheck className="size-3.5 text-primary" /> Sem vitrine · © {new Date().getFullYear()} Tucano Dev
+      </p>
     </footer>
   );
 }

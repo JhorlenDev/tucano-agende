@@ -57,10 +57,10 @@ export default async function Landing() {
               <span className="inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-0.5 text-[11px] font-medium text-primary shadow-sm ring-1 ring-primary/15">
                 <Sparkles className="size-3" /> Barbearias, salões, manicures e estética
               </span>
-              <h1 className="mt-2.5 text-[26px] leading-[1.12] font-extrabold tracking-tight text-balance sm:text-5xl">
-                Seus clientes agendam sozinhos. <span className="text-primary">Você cuida do que importa.</span>
+              <h1 className="mt-2.5 text-[23px] leading-[1.15] min-[400px]:text-[24px] font-extrabold tracking-tight sm:text-balance sm:text-5xl">
+                Seus clientes agendam sozinhos. <span className="block text-primary sm:inline">Você cuida do que importa.</span>
               </h1>
-              <p className="mt-2 max-w-lg text-[14px] leading-relaxed text-muted-foreground sm:text-[15.5px]">
+              <p className="mt-2 max-w-lg text-[14px] leading-normal text-muted-foreground sm:text-[15.5px]">
                 Uma página de agendamento só do seu negócio, agenda do dia, clientes e financeiro. Tudo no celular, sem complicação.
               </p>
               <div className="mt-4 grid grid-cols-2 gap-2 sm:flex">
@@ -189,7 +189,7 @@ function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string
   return (
     <div className="text-center">
       <p className="text-[11px] font-semibold tracking-wider text-primary uppercase">{eyebrow}</p>
-      <h2 className="mt-1 text-[22px] font-bold tracking-tight text-balance sm:text-3xl">{title}</h2>
+      <h2 className="mt-1 text-[22px] font-bold tracking-tight sm:text-balance sm:text-3xl">{title}</h2>
       {text && <p className="mt-1.5 text-[13px] text-muted-foreground">{text}</p>}
     </div>
   );
